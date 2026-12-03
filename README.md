@@ -3,7 +3,8 @@
 휴대폰 화면이나 손전등의 **점멸**을 다른 휴대폰 카메라로 읽는 브라우저 기술 시연. 한 장에 메시지를 담는 QR 방식이 아닙니다.
 
 - [시연 사이트](https://luma-optical-link.hoonex.chatgpt.site/)
-- [연구 기록과 참고 논문](docs/research-log.md)
+- [선행 발표에서 이어진 탐구](docs/follow-up-study.md)
+- [연구 기록](docs/research-log.md) · [논문 심층 비교](docs/literature-review.md) · [재전송 모형](docs/repeat-schedule.md)
 - [수신 검증 이력](docs/camera-validation.md)
 
 ## 사용
