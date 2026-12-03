@@ -1,0 +1,51 @@
+# Camera field validation
+
+Version 25 keeps the existing screen-pulse wire format and standard send cadence. Default transmission requires no mode or speed choice. Alternatives are opt-in, since the receiver cannot infer that a sender's colors are washed out and change the remote sender on its own.
+
+## Reproduced hazards
+
+- At 30 FPS with 40 ms of simulated decoder work per frame, rejecting every frame while busy analyzed about half of observed frames. Keeping the latest pending frame processed more frames without accumulating delay. The improvement is not equivalent to a higher decode success rate; one simulated seed required parity and finished later.
+- The native video callback's media time is used for edges. A repeat callback is rejected; fallback polling still deduplicates the images. A frame observed by the page is not necessarily one analyzed by the detailed worker.
+- A stalled or ended video capture is distinguished from an optical signal the software simply cannot read. A report after the attempt distinguishes gaps reported by the video callbacks from frame replacements by the worker buffer. It does not contain video, message contents, or device identifiers.
+
+## Reproduce the matrix
+
+Run `node tests/field-matrix.cjs`. To compare against version 24, export the `dist` contents of commit `7c624423b99e14bd7dbd23c04e42bc0879506e48` to a separate directory and set `LUMA_BASELINE` to it. `LUMA_RUNS` controls deterministic seeds. Each trial simulates one transmission, with stationary or moving light, varying exposure and timing, reflections/clipping, distracting pulses, and different processing budgets as specified by the selected scenario. The worker service time in the matrix is simulated, not measured on a handset. Pixel footprints are not distance measurements.
+
+In a separate browser check, a synthetic camera MediaStream carrying the existing protocol read the exact test message. Explicitly ending the test track showed the camera-disconnected state and allowed copying the report. This checks browser integration, not the camera optics.
+
+## Remaining limits
+
+- The archived screen recording reproduced signal cadence without message recovery in the independent full-camera-view replay in this pass. The recording is compressed UI output, not raw camera input, and includes drawn overlays; it is not a replacement for repeatable hardware tests.
+- An all-white clipped signal has no recoverable hue in the captured frames. In the test it reached no header and did not decode. Try monochrome or reposition/reduce brightness. Long occlusion also failed with no wrong result. More buffer capacity cannot recover data that never reaches the camera.
+- For physical verification use the receiver first, then send the same short message once; hold the devices in the same positions and wait one sender pass before comparing. Record exact output, furthest stage, elapsed time and diagnostics from the receiver. Repeat with only one dimension changed, starting with lighting or framing. No supported physical distance, success rate, or minimum camera FPS is asserted.
+
+## Version 26 follow-up: recover residual color
+
+The same archived 48-second capture now passes a full automatic replay with no manual region selection. The additional local-patch search uses a common pulse validation path and small averaged regions instead of relying on a saturated center or an entire coarse cell. Matching the original UTF-8 payload is tested by its digest, not by feeding any expected symbols into the decoder. On the original presentation timestamps recovery was at 36.495 seconds; a 30 FPS copy recovered at 36.5 seconds. This does not establish performance on two live devices or when the entire pulse has no visible color.
+
+To test the archived footage privately, crop the receiver camera-preview viewport (456×612 at x=312, y=332 on the 1080×2340 recording) without masking its overlays. Export RGBA at 160×120 and use source timestamps or constant-rate timestamps consistent with the export. Run `node tests/replay-optical.cjs <RGBA> <ffprobe frame-timestamp JSON or FPS> [expected SHA-256]`. Do not commit the recording or decoded content.
+
+## range-1: multipart and small signals
+- Kept the original short-message timing and the wire format. `안녕하세요` is 15 UTF-8 bytes, so it has two independently checked chunks; the first complete transmit pass is nominally 44.12 seconds. Alternating longer passes use 165 ms on and 175 ms off on even retries for messages above 8 bytes. Timing is not evidence of the probability of completing a field transfer.
+- The clipped-light receiver now also applies the existing timed erasure check, in parallel with its older decoder. It must see an aligned strong preamble, mark at most four missing byte positions, and pass the packet check. If it cannot, the normal decoder and retries still run.
+- Tapping a distant light reads a crop directly from the native video separately from the unchanged full-frame capture pipeline. A dense, small-patch reader handles the crop; boxes remain registered to the full preview. Digitally enlarging the original downscaled stream would not recover the original detail. Neither the transmitter's blink area nor flash speeds on clean first passes changed.
+- `node tests/range.cjs`: clean and interrupted two-part text, retained first chunk, recovery on repeat, original three-byte behavior, edge crop bounds and a small native target with and without detail sampling. Deterministic image samples are not distance measurements. Phone-to-phone results for this version are unverified.
+
+## focus-1: wide acquisition + shadow detail lane
+- The full-frame color, monochrome and dual readers keep running. A parallel crop of the original video acquires only after distinct, nearby, temporally plausible pulses. It steps down in stages, holds the crop's scale during a local lock, and widens or returns to whole-frame search after loss. For two-zone hints the crop keeps both halves and movement padding. Tap still overrides the initial focus point; Automatic returns to the automatic detector.
+- The supplementary crop is bounded to roughly one read per 28 ms instead of following every high-rate video frame. It uses nearby cadence as continuity evidence only after a wide lane acquisition. A native crop smaller than the 160×120 analysis buffer is not used. The capture overlay and report show the stages; no video is stored.
+- A dual receiver now retains time slots across missing pulses, reconstructs up to four known byte erasures with the existing Reed–Solomon parity, and checks packet CRC before accepting. Wire protocol and transmit region/timing are unchanged. The reply screen labels its estimate as the separate receipt estimate.
+- `tests/focus.cjs` covers unique evidence, staged scale, hold/widen/reacquire, dual-pair margin, edge bounds, and a synthetic already-acquired source receding before a following packet. The detail lane recovered exact bytes in the latter; the wide lane did not. A 5-pixel source with simultaneous motion and size change from a cold start remains a known difficult case, not a distance guarantee.
+- `tests/dual-erasure.cjs` reconstructs 3 byte erasures over two chunks at a jittered 24 FPS in simulation (baseline did not receive), and verifies neither excess damage nor invalid temporal input produces false text. Tested across mirrored capture; phone-to-phone results for this version are unverified.
+- Managed Chrome preview, 30 FPS canvas as a camera stand-in: automatic tracking appeared, short two-zone payload `1` was delivered after two deliberately omitted pulses (the UI reported `누락 복구 2 B`), and the reply estimate explicitly said it was for the receipt. This is an application integration run, not physical camera/distance evidence.
+
+## lens-1: camera choice and realistic field simulation
+- The receiver offers rear/front before starting and during capture. Switching stops the old camera, opens the selected one, and restores verified message chunks on the fresh decoder. The chosen preference is retained locally. Try exact facing first; if the chosen direction is unavailable, use ideal and report unknown/different facing rather than mislabel the feed. Torch sending keeps its previous rear-camera request.
+- On Chrome's mocked 640×480 camera stream, rear received 8/15 bytes of `안녕하세요`; switching to front stopped the old track and the new stream still displayed verified 8/15. Hardware availability and browser-reported facing on the user's phone are not asserted.
+- Field-like Chrome input on focus-1 varied screen footprint, perspective/motion, ambient/exposure and frame delivery. At 68 camera pixels, one run verified only the first 8 bytes (32 deliberately skipped capture frames, plus two absent whole signal slots); another run recovered the complete text with 5 repaired bytes and 32 deliberate frame skips. The second run used a longer test timeline with a retry scheduled, but this observation alone does not establish which pass succeeded or a success-rate estimate. A harder 20-pixel 24 FPS run with 26 deliberate frame skips and two omitted slots achieved no verified chunks. A wider 112-pixel 24 FPS dual-zone short test recovered `1` (4 reported repaired bytes, 16 deliberate frame skips plus two omitted slots). These footprints are not physical distances.
+- Decoder-level reproduction: a single bright frame followed by dark at 30 FPS measures about 33ms and falls below Glow (38ms) and Dual (36ms) noise thresholds. One missing onset in an otherwise regular 220ms preamble prevents the legacy timed recovery lane from acquiring. Do not generalize these examples to a specific device without optical/timestamp traces.
+
+## timing-1
+- Did not change the waveform, screen brightness, torch pacing, or the established fast receiver. Brief high-contrast observations are only offered to the timed reader after a trusted preamble and within ±22% of the predicted slot. Reed–Solomon and CRC still gate delivery.
+- Repeat `node tests/soft-pulse.cjs` to reproduce one-bright-frame-per-symbol cases for screen color and dual-zone. Combined short pulses and deliberate erasures pass; invalid, off-slot, preamble-free and clipped achromatic controls fail cleanly.

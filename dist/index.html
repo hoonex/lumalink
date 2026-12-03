@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12121b"><title>Luma Link</title><meta name="app-version" content="timing-1">
+<link rel="stylesheet" href="style.css?v=lens-1">
+</head>
+<body>
+<header><strong class="brand"><svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="11" fill="currentColor"/><path d="M6 16h5l2.5-5.5 4 11 2.5-5.5h6" fill="none" stroke="#19143b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Luma Link</strong><button id="lang" type="button"></button></header>
+<main>
+<nav aria-label="Mode"><button id="tx" type="button"></button><button id="rx" type="button"></button></nav>
+<section class="stage" aria-labelledby="status">
+<h1 id="status" role="status" aria-live="polite" aria-atomic="true"></h1>
+<p id="hint"></p><p id="transferMeta" aria-live="off" hidden></p>
+<progress id="transferProgress" max="22" value="0" hidden></progress>
+</section>
+<div class="receive-ready" aria-hidden="true"><svg viewBox="0 0 56 56" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 10h-5a5 5 0 0 0-5 5v5m26-10h5a5 5 0 0 1 5 5v5m0 16v5a5 5 0 0 1-5 5h-5m-16 0h-5a5 5 0 0 1-5-5v-5"/><path d="M19 28h5l2-4.5 4 9 2-4.5h5"/></svg></div>
+<div id="cameraPick" class="camera-pick" hidden>
+<label id="cameraFacingLabel" for="cameraFacing">카메라</label>
+<select id="cameraFacing" aria-describedby="cameraFacingNote"><option value="environment">후면</option><option value="user">전면</option></select>
+<small id="cameraFacingNote" role="status" hidden></small>
+</div>
+<section id="viewer" tabindex="0" role="button" hidden><video playsinline muted></video><canvas id="mark" aria-hidden="true"></canvas></section>
+<div id="vision" hidden>
+<div class="camera-tools"><p id="signal" aria-live="off"></p><button id="autoArea" type="button"></button></div>
+<p id="captureNotice" role="status" hidden></p>
+<p id="aim"></p>
+<details id="diagnostics"><summary><span id="diagnosticTitle"></span><span id="fpsBrief"></span></summary>
+<div class="diagnostic-body"><div class="vision-controls"><select id="cameraRate" aria-label="카메라 FPS"></select><button id="showMask" type="button" aria-pressed="false"></button></div>
+<p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="관측 밝기 변화"></canvas></div>
+</details>
+</div>
+<section id="attemptTools" hidden><button id="copyAttempt" type="button"></button><p id="attemptNote" role="status"></p><textarea id="attemptText" readonly hidden></textarea></section>
+<div id="lamp" aria-hidden="true" hidden><i></i><i></i></div>
+<section id="editor"><label id="label" for="msg"></label><textarea id="msg" aria-describedby="count" maxlength="64" rows="4" spellcheck="false"></textarea><small id="count"></small></section>
+<section id="result" hidden><div class="result-tools"><span id="receivedLabel"></span><button id="copy" type="button"></button></div><p id="received" tabindex="-1"></p><p id="recovered" hidden></p><p id="copyNote" role="status"></p></section>
+<section id="sendSettings" class="send-settings">
+<p id="duration" hidden></p>
+<details id="sendOptions"><summary id="sendOptionsTitle"></summary>
+<div class="send-options-body"><select id="source"></select><button id="test" type="button"></button><p id="sourceTip"></p></div>
+</details>
+</section>
+</main>
+<footer class="dock"><div class="dock-inner"><button id="restart" type="button" hidden></button><button id="go" type="button"></button><button id="ack" type="button" hidden></button></div></footer>
+<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=mono-1"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=timing-1"></script><script src="calibration.js?v=edge-1"></script><script src="glow.js?v=timing-1"></script><script src="capture.js?v=focus-1"></script><script src="feedback.js?v=focus-1"></script><script src="dual.js?v=timing-1"></script><script src="focus.js?v=focus-1"></script><script src="camera.js?v=lens-1"></script><script src="app.js?v=timing-1"></script>
+</body></html>

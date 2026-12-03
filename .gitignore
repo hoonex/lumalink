@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+*.mp4
+*.webm
+*.mov
+*.rgba
+*.tar.gz
+.openai/

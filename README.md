@@ -1,1 +1,26 @@
-# lumalink
+# Luma Link
+
+휴대폰 화면이나 손전등의 **점멸**을 다른 휴대폰 카메라로 읽는 브라우저 기술 시연. 한 장에 메시지를 담는 QR 방식이 아닙니다.
+
+- [시연 사이트](https://luma-optical-link.hoonex.chatgpt.site/)
+- [연구 기록과 참고 논문](docs/research-log.md)
+- [수신 검증 이력](docs/camera-validation.md)
+
+## 사용
+두 기기에서 사이트를 엽니다. 받는 쪽에서 **받기 → 카메라 켜기**, 보내는 쪽에서 메시지를 입력하고 **전송 시작**을 누릅니다. 후면과 전면을 선택할 수 있습니다. 화면 모드가 기본이며, 색이 뭉개지면 흑백 모드를 비교할 수 있습니다. 정확히 검증된 메시지만 표시합니다.
+
+점멸하는 화면이나 플래시를 사람의 눈에 가까이 향하지 마세요. 번쩍이는 빛에 민감한 사람 주변에서는 실행하지 마세요. 실제 전송 가능 거리와 성공률은 기기, 조명, 자세에 따라 달라집니다.
+
+## 로컬 실행과 테스트
+별도 패키지 설치가 필요 없는 정적 사이트입니다. 카메라 권한은 HTTPS 또는 localhost에서 사용합니다.
+
+```bash
+python3 -m http.server 8080 --directory dist
+node tests/soft-pulse.cjs
+node tests/dual-erasure.cjs
+node tests/focus.cjs
+```
+
+전체 빠른 확인: `bash scripts/test.sh`. 느린 합성 시나리오 묶음: `bash scripts/test.sh --field`. 사용자 영상은 저장소에 들어 있지 않습니다. 본인 영상이 있다면 `node tests/replay-optical.cjs`로 입력 형식을 확인할 수 있습니다.
+
+`dist/`가 실행 소스, `tests/`가 검증 코드입니다. 실기기 영상·개인 메시지·배포 설정은 커밋하지 않습니다.

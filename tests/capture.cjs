@@ -1,0 +1,68 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {CaptureMeter,CaptureClock,videoBounds,videoPoint}=vm.runInNewContext(fs.readFileSync('dist/capture.js','utf8')+'\n({CaptureMeter,CaptureClock,videoBounds,videoPoint})');
+const meter=new CaptureMeter();
+for(let frame=0;frame<=60;frame++){
+  const now=frame*1000/60;
+  meter.observe(now,now,frame*2);
+  if(frame%2===0)meter.complete(now,4);
+}
+const stats=meter.values(1000);
+assert(Math.abs(stats.inputFps-120)<.01);
+assert(Math.abs(stats.analysisFps-30)<.01);
+assert.equal(stats.skipped,60);
+assert.equal(meter.values(4000).inputFps,0);
+const rect={left:100,top:50,width:300,height:400};
+const bounds=videoBounds(300,400,640,480);
+assert(Math.abs(bounds.y-87.5)<.01);
+assert.equal(videoPoint(250,100,rect,640,480),null);
+const center=videoPoint(250,250,rect,640,480);
+assert.equal(center.x,.5);assert.equal(center.y,.5);
+console.log('Capture FPS, analyzed FPS, callback gaps, stale input, letterbox coordinates PASS');
+
+const clock=new CaptureClock(0),video={requestVideoFrameCallback(){},currentTime:0,
+ getVideoPlaybackQuality(){return {totalVideoFrames:Math.floor(this.currentTime*30)+1,droppedVideoFrames:0}}};
+let accepted=0;
+for(let tick=0;tick<=120;tick++){
+ const wall=tick*1000/60;video.currentTime=wall/1000;
+ if(tick%60===0&&clock.sample(video,{mediaTime:video.currentTime,presentedFrames:tick/2+1},wall))accepted++;
+ if(clock.sample(video,null,wall))accepted++;
+}
+assert(clock.polling);assert(accepted>=50&&accepted<=61,'delayed native callbacks must not limit analysis to 1fps or duplicate images');
+const still=clock.sample(video,null,2010);assert.equal(still,null);
+const noQuality=new CaptureClock(0),unsupported={requestVideoFrameCallback(){},currentTime:1};
+assert.equal(noQuality.sample(unsupported,null,1000),null);
+assert(noQuality.sample(unsupported,{mediaTime:1,presentedFrames:1},1000));
+const dropped=new CaptureClock(0),dropVideo={currentTime:1,getVideoPlaybackQuality(){return {totalVideoFrames:this.total,droppedVideoFrames:this.dropped}},total:10,dropped:0};
+assert(dropped.sample(dropVideo,null,1000));dropVideo.total=11;dropVideo.dropped=1;
+assert.equal(dropped.sample(dropVideo,null,1100),null);
+console.log('Late video callbacks recover through unique-frame polling; duplicate and dropped frames stay excluded PASS');
+
+const {LatestFrame}=vm.runInNewContext(fs.readFileSync('dist/capture.js','utf8')+'\n({LatestFrame})');
+const distinct=new CaptureClock(),camera={currentTime:12,
+ getVideoPlaybackQuality(){return {totalVideoFrames:this.total,droppedVideoFrames:0}},total:20};
+assert.equal(distinct.sample(camera,{mediaTime:2,presentedFrames:20},100).media,2000);
+camera.total++;
+assert.equal(distinct.sample(camera,{mediaTime:2.033,presentedFrames:21},138).media,2033);
+camera.total++;
+assert.equal(distinct.sample(camera,{mediaTime:2.033,presentedFrames:22},165).media,2060);
+assert.equal(distinct.sample(camera,{mediaTime:2.099,presentedFrames:23},199).media,2099);
+assert.equal(distinct.sample(camera,{mediaTime:2.099,presentedFrames:23},201),null);
+const q=new LatestFrame();
+assert.equal(q.offer({wall:0,i:0}).i,0);
+assert.equal(q.offer({wall:33,i:1}),null);
+assert.equal(q.complete(38).i,1,'a modest overload must not discard every other frame');
+assert.equal(q.offer({wall:66,i:2}),null);
+assert.equal(q.offer({wall:99,i:3}),null);
+assert.equal(q.replaced,1);
+assert.equal(q.complete(110).i,3);
+assert.equal(q.offer({wall:130,i:4}),null);
+assert.equal(q.complete(280),null,'an obsolete frame must not be decoded after a stall');
+assert.equal(q.replaced,2);
+assert.equal(q.offer({wall:281,i:5}).i,5);
+q.offer({wall:300,i:6});q.discard();
+assert.equal(q.complete(310),null,'region reset discards queued data');
+console.log('Native media timestamps, latest-frame buffering, staleness and region reset PASS');
+const stalled=vm.runInNewContext(fs.readFileSync('dist/capture.js','utf8')+'\ncameraFramesStalled');
+assert.equal(stalled(3499,1000),false);
+assert.equal(stalled(3500,1000),true);
+assert.equal(stalled(3501,3490),false);

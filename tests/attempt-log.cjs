@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const AttemptLog=vm.runInNewContext(fs.readFileSync('dist/feedback.js','utf8')+'\nAttemptLog');
+const session=new AttemptLog(100);
+assert.equal(session.report('edge-1'),'');
+session.mark('camera',450);
+session.mark('cadence',900);
+session.mark('packet',1300,1);
+session.mark('signal',1400);
+session.mark('packet',2300,2);
+session.mark('안녕',2400);
+session.detailFrames=7;session.focusStates.add('wide');session.focusStates.add('tracking');
+session.frames=22;session.analyzed=16;session.skipped=6;
+session.finish(2500,'stopped');session.finish(9100,'verified');
+assert.equal(session.report('edge-1'),['Luma Link edge-1','Outcome: stopped · furthest: packet · 2400 ms','Stages (ms): camera=350, signal=1300, cadence=800, packet=1200','Frames: observed=22, decoded=16, skipped=6, configured FPS=unknown','Drop breakdown: callback gaps=0, worker buffer=0','Focus: wide → tracking · detail frames=7','Invalid packet attempts: 2'].join('\n'));
+const verified=new AttemptLog(100);verified.mark('verified',500);verified.finish(500,'verified');
+assert.match(verified.report('edge-1'),/Outcome: verified · furthest: verified · 400 ms/);
+console.log('Attempt diagnostics: first timestamps, furthest stage, session-local data, stop/success PASS');

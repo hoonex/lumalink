@@ -1,0 +1,30 @@
+const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const [path,clock='30',expected='']=process.argv.slice(2);
+if(!path) {
+ console.log('Optional private replay: node tests/replay-optical.cjs <160x120 RGBA> <fps or ffprobe frame JSON> [expected SHA-256]');
+ process.exit(0);
+}
+const pts=Number.isNaN(Number(clock))?JSON.parse(fs.readFileSync(clock)).frames.map(f=>Number(f.best_effort_timestamp_time)*1000):null;
+const fps=pts?null:Number(clock);
+assert(pts?.length||fps>0,'positive FPS or frame timestamps required');
+const source=['codec','tracker','fec','screen','calibration','glow','dual'].map(n=>fs.readFileSync((process.env.LUMA_SOURCE_DIR||'dist')+'/'+n+'.js','utf8')).join('\n');
+const api=vm.runInNewContext(source+'\n({OpticalTracker,GlowTracker,DualTracker,readOpticalFrame,WIDTH,HEIGHT})',{TextEncoder,TextDecoder});
+const fd=fs.openSync(path,'r'),n=api.WIDTH*api.HEIGHT,buf=new Uint8ClampedArray(n*4),gray=new Uint8Array(n);
+const receiver=new api.OpticalTracker(),glow=new api.GlowTracker(null),dual=new api.DualTracker();
+if(process.env.LUMA_DISABLE_PATCHES&&glow.patches)glow.patches.frame=()=>undefined;
+let frames=0,furthest='searching',message,receivedAt=null;
+for(let bytes;(bytes=fs.readSync(fd,buf,0,buf.length))>0;frames++){
+ assert.equal(bytes,buf.length,'truncated RGBA frame');
+ const now=pts?pts[frames]:frames*1000/fps;
+ assert(Number.isFinite(now),'frame timestamp missing');
+ for(let p=0;p<n;p++)gray[p]=(buf[p*4]+2*buf[p*4+1]+buf[p*4+2])/4;
+ const light=glow.frame(buf,now),zones=dual.frame(buf,now);
+ const f=api.readOpticalFrame(receiver,gray,now,buf,[light.packet,zones.packet].filter(Boolean));
+ if(f.message){message=f.message;receivedAt=now;furthest='verified';break}
+ if(f.locked||light.reading?.locked||zones.reading?.locked)furthest='packet';
+ else if(furthest!=='packet'&&(f.period||light.reading?.period||zones.reading?.period))furthest='cadence';
+}
+fs.closeSync(fd);
+const digest=message===undefined?null:crypto.createHash('sha256').update(message).digest('hex');
+console.log({analyzedFrames:frames+(receivedAt===null?0:1),furthest,receivedAt,digest});
+if(expected)assert.equal(digest,expected==='none'?null:expected,'replay result must match expected content, without a supplied payload');

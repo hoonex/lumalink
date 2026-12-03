@@ -1,0 +1,208 @@
+class CaptureClock {
+  constructor(now=0) {
+    this.lastNative=now;this.polling=false;this.key=null;this.last=null;this.nativeCount=null;
+  }
+  sample(video,metadata,now) {
+    const quality=video.getVideoPlaybackQuality?.();
+    const counted=Number.isFinite(quality?.totalVideoFrames)&&quality.totalVideoFrames>0;
+    const shown=counted?quality.totalVideoFrames-(quality.droppedVideoFrames||0):null;
+    if(metadata)this.lastNative=now;
+    if(!metadata&&video.requestVideoFrameCallback&&!this.polling){
+      if(now-this.lastNative<250||!counted)return null;
+      this.polling=true;
+    }
+    const key=counted?'q'+shown:metadata?'v'+metadata.presentedFrames:'t'+video.currentTime;
+    const counter=metadata?.presentedFrames;
+    const distinctNative=Number.isFinite(counter)&&this.nativeCount!==counter;
+    if(Number.isFinite(counter))this.nativeCount=counter;
+    // Some browsers update playback quality counters later than the callback.
+    // Use the native frame identity within a native run; still deduplicate the
+    // first frame after switching back from polling.
+    if(key===this.key&&!(distinctNative&&this.last?.native))return null;
+    // Callback timestamps describe the image, not when JS finished drawing it.
+    const raw=(metadata?.mediaTime??video.currentTime)*1000;
+    if(!Number.isFinite(raw))return null;
+    const last=this.last;
+    const media=last&&raw<=last.media?last.media+Math.max(1,now-last.wall):raw;
+    this.key=key;this.last={media,wall:now,native:!!metadata};
+    return {media,presented:counted?quality.totalVideoFrames:metadata?.presentedFrames};
+  }
+}
+
+// One in flight and one replaceable, not a growing backlog of old frames.
+class LatestFrame {
+  constructor(maxAge=140){this.maxAge=maxAge;this.busy=false;this.pending=null;this.replaced=0}
+  offer(frame){
+    if(!this.busy){this.busy=true;return frame}
+    if(this.pending)this.replaced++;
+    this.pending=frame;return null;
+  }
+  complete(now){
+    const frame=this.pending;this.pending=null;
+    if(frame&&now-frame.wall<=this.maxAge)return frame;
+    if(frame)this.replaced++;
+    this.busy=false;return null;
+  }
+  discard(){
+    if(this.pending)this.replaced++;
+    this.pending=null;
+  }
+}
+
+function cameraFramesStalled(now,lastFrame){return now-lastFrame>=2500}
+
+class CaptureMeter {
+  constructor() {
+    this.input = [];
+    this.processed = [];
+    this.lastPresented = null;
+    this.callbackGaps = 0;
+    this.workerDrops = 0;
+    this.processingMs = 0;
+  }
+  observe(wall, media, presented) {
+    if (Number.isFinite(presented) && this.lastPresented !== null) {
+      this.callbackGaps += Math.max(0, presented - this.lastPresented - 1);
+    }
+    if (Number.isFinite(presented)) this.lastPresented = presented;
+    this.input.push({wall, media, presented});
+    while (this.input.length > 2 && wall - this.input[0].wall > 1500) this.input.shift();
+  }
+  get skipped(){return this.callbackGaps+this.workerDrops}
+  complete(wall, processingMs) {
+    this.processed.push(wall);
+    while (this.processed.length > 2 && wall - this.processed[0] > 1500) this.processed.shift();
+    this.processingMs = this.processingMs * 0.8 + processingMs * 0.2;
+  }
+  values(wall) {
+    const first = this.input[0], last = this.input.at(-1);
+    let inputFps = 0, analysisFps = 0;
+    if (first && last && last.media > first.media) {
+      const count = Number.isFinite(first.presented) && Number.isFinite(last.presented)
+        ? last.presented - first.presented : this.input.length - 1;
+      inputFps = count * 1000 / (last.media - first.media);
+    }
+    if (this.processed.length > 1) {
+      analysisFps = (this.processed.length - 1) * 1000 /
+        Math.max(1, this.processed.at(-1) - this.processed[0]);
+    }
+    if (!last || wall - last.wall > 1800) inputFps = 0;
+    if (!this.processed.length || wall - this.processed.at(-1) > 1800) analysisFps = 0;
+    return {inputFps, analysisFps, skipped:this.skipped, processingMs:this.processingMs};
+  }
+}
+function videoBounds(width, height, videoWidth, videoHeight) {
+  const scale = Math.min(width / Math.max(1,videoWidth), height / Math.max(1,videoHeight));
+  const w = videoWidth * scale, h = videoHeight * scale;
+  return {x:(width-w)/2,y:(height-h)/2,w,h};
+}
+function videoPoint(clientX, clientY, rect, videoWidth, videoHeight) {
+  const box = videoBounds(rect.width, rect.height, videoWidth, videoHeight);
+  const x = (clientX - rect.left - box.x) / box.w;
+  const y = (clientY - rect.top - box.y) / box.h;
+  return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? {x,y} : null;
+}
+function detailCrop(point, videoWidth, videoHeight, scale=.38) {
+  if (!point || videoWidth < WIDTH*2 || videoHeight < HEIGHT*2) return null;
+  const w=Math.min(videoWidth,Math.max(WIDTH,Math.round(videoWidth*scale)));
+  const h=Math.min(videoHeight,Math.max(HEIGHT,Math.round(videoHeight*scale)));
+  const cap=(value,max)=>Math.max(0,Math.min(max,value));
+  return {x:cap(Math.round(point.x*videoWidth-w/2),videoWidth-w),
+    y:cap(Math.round(point.y*videoHeight-h/2),videoHeight-h),w,h};
+}
+class AnalysisView {
+  constructor(canvas, trace) {
+    this.canvas = canvas;
+    this.trace = trace;
+    this.maskCanvas = document.createElement('canvas');
+    this.maskCanvas.width = WIDTH; this.maskCanvas.height = HEIGHT;
+    this.maskContext = this.maskCanvas.getContext('2d');
+    this.history = [];
+    this.maskImage = this.maskContext.createImageData(WIDTH,HEIGHT);
+    this.lastMaskAt = -Infinity;
+  }
+  draw(video, debug, mask, showMask, lang, now) {
+    const c = this.canvas, width = c.clientWidth, height = c.clientHeight;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    if (c.width !== Math.round(width*ratio) || c.height !== Math.round(height*ratio)) {
+      c.width = Math.round(width*ratio); c.height = Math.round(height*ratio);
+    }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);
+    const box = videoBounds(width,height,video.videoWidth,video.videoHeight);
+    if (!box.w || !box.h) return;
+    const point = (x,y) => [box.x+x*box.w,box.y+y*box.h];
+    if (showMask && mask) {
+      const pixels = this.maskImage;
+      if(now-this.lastMaskAt>65){
+      this.lastMaskAt=now;pixels.data.fill(0);
+      const palette = [[255,75,100],[100,255,150],[100,140,255],[245,100,255]];
+      for(let index=0;index<mask.length;index++) {
+        if (!mask[index]) continue;
+        const color = palette[(mask[index]-1)%4];
+        const pixel=index*4;pixels.data[pixel]=color[0];pixels.data[pixel+1]=color[1];pixels.data[pixel+2]=color[2];pixels.data[pixel+3]=50;
+      }
+      this.maskContext.putImageData(pixels,0,0);
+      }
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(this.maskCanvas,box.x,box.y,box.w,box.h);
+      ctx.lineWidth=1;ctx.strokeStyle='#d19aff99';
+      for(const region of debug.blobs || []) {
+        const [x,y] = point(region.x,region.y);
+        ctx.strokeRect(x,y,region.w*box.w,region.h*box.h);
+      }
+    }
+    ctx.lineWidth=1.5;ctx.strokeStyle='#ffffffaa';ctx.setLineDash([5,5]);
+    if (debug.region) {
+      const region=debug.region,[x,y]=point(region.x,region.y);
+      ctx.beginPath();ctx.ellipse(x,y,region.radius*box.w,region.radius*box.h,0,0,Math.PI*2);ctx.stroke();
+    } else ctx.strokeRect(box.x+2,box.y+2,box.w-4,box.h-4);
+    ctx.setLineDash([]);
+    if(debug.focus && debug.focusPhase!=='manual'){
+      const f=debug.focus,[x,y]=point(f.x,f.y);
+      ctx.setLineDash(debug.focusPhase==='widening'?[6,5]:[]);
+      ctx.lineWidth=2;ctx.strokeStyle='#b5a8ffcc';
+      ctx.strokeRect(x+1,y+1,Math.max(0,f.w*box.w-2),Math.max(0,f.h*box.h-2));
+      ctx.setLineDash([]);
+    }
+    ctx.font='14px system-ui';ctx.fillStyle='#fff';
+    const expanded=debug.region?.radius>.23;
+    const text=lang==='ko'?(expanded?'확장 탐색':debug.region?'선택 영역':'전체 분석'):(expanded?'Expanded search':debug.region?'Selected area':'Full frame');
+    ctx.fillStyle='#141322b8';ctx.fillRect(box.x+7,box.y+7,ctx.measureText(text).width+16,25);
+    ctx.fillStyle='#fff';ctx.fillText(text,box.x+15,box.y+25);
+    const target = debug.target;
+    if (target) {
+      const [x,y]=point(target.x,target.y);
+      const color=target.locked&&!target.reacquiring?'#b5a8ff':'#ffcd8d';
+      ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash(target.seen?[]:[4,4]);
+      ctx.strokeRect(x,y,Math.max(8,target.w*box.w),Math.max(8,target.h*box.h));
+      ctx.setLineDash([]);
+      const label=lang==='ko'?(target.reacquiring?'재탐색':target.locked?'수신 중':'광원 후보'):(target.reacquiring?'Reacquiring':target.locked?'Receiving':'Candidate');
+      const labelWidth=ctx.measureText(label).width+12;
+      const labelX=Math.max(box.x,Math.min(x,box.x+box.w-labelWidth));
+      const below=y+target.h*box.h+2;
+      const labelY=below+23<=box.y+box.h?below:Math.max(box.y,y-25);
+      ctx.fillStyle='#141322d0';ctx.fillRect(labelX,labelY,labelWidth,23);
+      ctx.fillStyle=color;ctx.fillText(label,labelX+6,labelY+17);
+      if(target.rgb) {
+        this.history.push({time:now,rgb:target.rgb});
+        while(this.history.length>1 && now-this.history[0].time>4000)this.history.shift();
+      }
+    }
+    this.drawTrace(now);
+  }
+  drawTrace(now) {
+    const c=this.trace,w=c.clientWidth,h=c.clientHeight;
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    const ctx=c.getContext('2d');ctx.clearRect(0,0,w,h);
+    ctx.beginPath();ctx.strokeStyle='#b5a8ff';ctx.lineWidth=1.5;
+    let first=true;
+    for(const sample of this.history) {
+      const x=w*(1-(now-sample.time)/4000);
+      const light=(sample.rgb[0]+2*sample.rgb[1]+sample.rgb[2])/4;
+      const y=h-4-light/255*(h-8);
+      if(first){ctx.moveTo(x,y);first=false}else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+}
