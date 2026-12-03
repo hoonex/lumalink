@@ -88,6 +88,30 @@ const duplicateKeepsPartial = replay.collect(a1, 2 * timeout - 1).message === te
 console.log(JSON.stringify({ interleaved, resumedInterleaved, duplicateKeepsPartial }));
 if (process.env.LUMA_REQUIRE_MULTI_ASSEMBLY === '1') {
   assert(interleaved.includes(textA) && interleaved.includes(textB), 'both interleaved messages must be retained');
-  assert(resumedInterleaved.includes(textA), 'a restored partial must survive a second sender');
+  assert.deepEqual(resumedInterleaved, [textA,textB], 'a restored partial must survive a second sender');
+  assert.equal(duplicateKeepsPartial, false, 'a duplicate cannot refresh fragment TTL');
+
+  const conflicting = new ScreenTracker();
+  assert.equal(conflicting.collect(a0, 10).bytes, 8);
+  const [collision] = packets(textB, tagA);
+  assert.equal(conflicting.collect(collision, 20).bytes, 8, 'verified overlapping disagreement adds no bytes');
+  assert.deepEqual(copyTag(conflicting.checkpoint().tag), tagA);
+  assert.equal(conflicting.checkpoint().stamp, 10, 'a conflicting packet must not refresh TTL');
+  assert.equal(conflicting.collect(a1, 30).message, textA, 'overlapping conflict cannot replace accepted bytes');
+
+  const bounded = new ScreenTracker();
+  const [c0,c1] = packets(textA,[3,17,82,112]);
+  const [d0] = packets(textA,[4,17,82,112]);
+  bounded.collect(a0,10);
+  bounded.collect(b0,20);
+  assert.deepEqual(copyTag(bounded.checkpoint().tag),tagA,'an unrelated equally complete partial cannot replace the checkpoint');
+  bounded.collect(c0,30);
+  assert.equal(bounded.collect(packets('go',[12,13,14,15])[0],35).message,'go');
+  assert.equal(bounded.assemblies.size,3,'single packet does not displace retained partials');
+  bounded.collect(d0,40);
+  assert.equal(bounded.assemblies.size,3);
+  assert.equal(bounded.collect(b1,50).message,textB);
+  assert.equal(bounded.collect(c1,60).message,textA);
+  assert.equal(bounded.collect(a1,70).message,undefined,'oldest equally complete candidate was evicted');
 }
 console.log('Verified tag separation, duplicate accounting, replayable checkpoint and stale-fragment expiry PASS');

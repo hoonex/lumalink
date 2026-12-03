@@ -169,8 +169,8 @@ function matchedPreambleWithHole(pulses,pattern,minPeriod,maxPeriod,invert=false
 }
 
 class TimedScreenRecovery {
-  constructor(onsets, partialPreamble=false) {
-    this.partialPreamble=partialPreamble;
+  constructor(onsets, partialPreamble=false, requireParity=false) {
+    this.partialPreamble=partialPreamble;this.requireParity=requireParity;
     const intervals = onsets.slice(1).map((start,index)=>start-onsets[index]);
     const period = (onsets.at(-1) - onsets[0]) / intervals.length;
     this.period = period;
@@ -206,7 +206,7 @@ class TimedScreenRecovery {
     }
     if(brief)this.short.add(this.symbols.length >> 2);
     this.symbols.push(symbol);
-    if ((!this.missing.size && !this.short.size && !this.partialPreamble) || this.symbols.length % 4 || this.symbols.length < 48) return;
+    if ((!this.missing.size && !this.short.size && !this.partialPreamble && !this.requireParity) || this.symbols.length % 4 || this.symbols.length < 48) return;
     const bytes = [];
     for (let index=0; index<this.symbols.length; index+=4) {
       bytes.push(this.symbols[index]<<6 | this.symbols[index+1]<<4 |
@@ -265,9 +265,11 @@ class ScreenProbe {
   }
 }
 
+const SCREEN_ASSEMBLY_TTL=180000, SCREEN_ASSEMBLY_LIMIT=3;
+
 class ScreenTracker {
   constructor(){
-    this.tracks=[];this.lastTime=0;this.assembly=null;this.region=null;this.follow=null;this.failures=0;
+    this.tracks=[];this.lastTime=0;this.assembly=null;this.assemblies=new Map();this.region=null;this.follow=null;this.failures=0;
     this.hues=new Int16Array(WIDTH*HEIGHT);this.visited=new Uint8Array(WIDTH*HEIGHT);
     this.queue=new Int32Array(WIDTH*HEIGHT);
     this.previousHues=new Int16Array(WIDTH*HEIGHT).fill(-1);
@@ -284,10 +286,12 @@ class ScreenTracker {
   }
   select(x,y){this.region={x,y,radius:.22};this.follow=null;this.tracks=[];this.resetProbes()}
   checkpoint(){
-    const a=this.assembly;
+    // Keep the most complete partial; an unrelated one-packet candidate
+    // should not replace it merely because it was seen more recently.
+    let a=null;
+    for(const candidate of this.assemblies.values())
+      if(!a||candidate.bytes>a.bytes)a=candidate;
     if(!a)return null;
-    const count=a.seen.reduce((sum,value)=>sum+value,0);
-    if(!count||count===a.total)return null;
     return {version:1,tag:a.tag.slice(),total:a.total,data:Array.from(a.data),seen:Array.from(a.seen),stamp:a.last,repairedBytes:a.repairedBytes||0};
   }
   restore(saved,now=0){
@@ -295,8 +299,19 @@ class ScreenTracker {
     if(!saved||saved.version!==1||!Number.isInteger(saved.total)||saved.total<1||saved.total>LIMIT||!Array.isArray(saved.tag)||saved.tag.length!==4||!saved.tag.every(byte)||!Array.isArray(saved.data)||saved.data.length!==saved.total||!saved.data.every(byte)||!Array.isArray(saved.seen)||saved.seen.length!==saved.total||!saved.seen.every(value=>value===0||value===1))return false;
     const count=saved.seen.reduce((sum,value)=>sum+value,0);
     if(!count||count===saved.total)return false;
-    this.assembly={key:saved.tag.join('.'),tag:saved.tag.slice(),total:saved.total,data:Uint8Array.from(saved.data),seen:Uint8Array.from(saved.seen),last:now,repairedBytes:Number.isInteger(saved.repairedBytes)&&saved.repairedBytes>=0&&saved.repairedBytes<=32?saved.repairedBytes:0};
+    this.assembly={key:saved.tag.join('.'),tag:saved.tag.slice(),total:saved.total,data:Uint8Array.from(saved.data),seen:Uint8Array.from(saved.seen),last:now,bytes:count,repairedBytes:Number.isInteger(saved.repairedBytes)&&saved.repairedBytes>=0&&saved.repairedBytes<=32?saved.repairedBytes:0};
+    this.assemblies.clear();
+    this.assemblies.set(saved.tag.join('.')+':'+saved.total,this.assembly);
     return true;
+  }
+  pruneAssemblies(now){
+    for(const [id,a] of this.assemblies){
+      if(now-a.last<=SCREEN_ASSEMBLY_TTL)continue;
+      if(this.assembly===a)this.assembly=null;
+      this.assemblies.delete(id);
+    }
+    if(!this.assembly)for(const a of this.assemblies.values())
+      if(!this.assembly||a.last>this.assembly.last)this.assembly=a;
   }
   feed(track,signal,now){
     const prior=track.reader.failedPackets;
@@ -305,6 +320,7 @@ class ScreenTracker {
     return packet;
   }
   frame(rgba,now){
+    this.pruneAssemblies(now);
     const {hues,visited,queue}=this;
     visited.fill(0);
     const ambient=borderAmbient(rgba);
@@ -343,25 +359,29 @@ class ScreenTracker {
     this.previousHues.set(hues);
     blobs.sort((a,b)=>b.area-a.area);
     this.debug={blobs:blobs.slice(0,24).map(b=>({...b.box,changed:b.changed})),region:this.region?{...this.region}:null,target:null};
-    for(const blob of blobs){
-      blob.signal=subtractAmbient(blob.rgb,ringAmbient(rgba,blob.box));
-      blob.peak=Math.max(...blob.signal);
-    }
+    const prepareBlob=blob=>{
+      if(!blob.signal){
+        blob.signal=subtractAmbient(blob.rgb,ringAmbient(rgba,blob.box));
+        blob.peak=Math.max(...blob.signal);
+      }
+    };
     const used=new Set(),tracks=this.tracks.filter(t=>now-t.seen<2200).sort((a,b)=>trackPriority(b)-trackPriority(a));
     let best=null;
     for(const track of tracks){
       let match=null,distance=Infinity;
+      const elapsed=Math.min(250,now-track.seen)/1000;
+      const size=Math.sqrt(track.area/(WIDTH*HEIGHT));
+      const gate=Math.min(.22,.035+size*.6+Math.min(.1,Math.hypot(track.vx||0,track.vy||0)*elapsed*.5)+(now-track.seen>400?.06:0));
       for(const blob of blobs){
         if(used.has(blob))continue;
-        const elapsed=Math.min(250,now-track.seen)/1000;
         const d=Math.hypot(blob.x-track.x-(track.vx||0)*elapsed,blob.y-track.y-(track.vy||0)*elapsed);
         const ratio=blob.area/track.area;
-        const size=Math.sqrt(track.area/(WIDTH*HEIGHT));
-        const gate=Math.min(.22,.035+size*.6+Math.min(.1,Math.hypot(track.vx||0,track.vy||0)*elapsed*.5)+(now-track.seen>400?.06:0));
-        // A steady neighbor must not take over when the transmitter turns dark.
         const stableNeighbor=blob.changed<.05&&d>Math.max(.025,size*.25);
+        if(!(d<gate&&ratio>.12&&ratio<8&&!stableNeighbor))continue;
         const score=d+Math.abs(Math.log(ratio))*.025;
-        if(blob.peak>=8&&d<gate&&ratio>.12&&ratio<8&&!stableNeighbor&&score<distance){distance=score;match=blob}
+        if(!(score<distance))continue;
+        prepareBlob(blob);
+        if(blob.peak>=8){distance=score;match=blob}
       }
       let packet;
       if(match){
@@ -398,17 +418,25 @@ class ScreenTracker {
         let replacement=-1,weakest=Infinity;
         for(let index=0;index<tracks.length;index++){
           const t=tracks[index];
-          if(t.reader.frame||t.reader.calibrated)continue;
+          if(t.reader?.frame||t.reader?.calibrated)continue;
           if((blob.changed>.25||blob.area>t.area*1.2)&&t.area<weakest){weakest=t.area;replacement=index}
         }
         if(replacement<0)continue;
         tracks.splice(replacement,1);
       }
-      const track={...blob,seen:now,reader:new CalibratedScreenReader()};track.on=true;track.reader.observe(blob.signal,now);tracks.push(track);
-      if(!best||!tracks.includes(best.track))best={track,score:trackPriority(track)};
+      // A fresh track is still uncalibrated after one observation. Delay
+      // sampling and allocating its reader until it survives this frame.
+      const track=blob;track.seen=now;track.reader=null;track.on=true;
+      tracks.push(track);
+      if(!best||!tracks.includes(best.track))best={track,score:Math.min(track.area,999)};
+    }
+    for(const track of tracks){
+      if(track.reader)continue;
+      prepareBlob(track);
+      track.reader=new CalibratedScreenReader();
+      track.reader.observe(track.signal,now);
     }
     this.tracks=tracks;this.debug.failures=this.failures;
-    const assembly=this.assembly,bytes=assembly?assembly.seen.reduce((a,b)=>a+b,0):0;
     let probe=null, clockProbe=null;
     for(const candidate of this.probes){
       const packet=candidate.sample(rgba,now);
@@ -419,6 +447,7 @@ class ScreenTracker {
       if(candidate.reader.timingLocked(now))clockProbe=candidate;
       if(candidate.reader.frame && (!probe || candidate.reader.frame.length>probe.reader.frame.length))probe=candidate;
     }
+    const assembly=this.assembly,bytes=assembly?.bytes||0;
     if(probe && (!best?.track.reader.frame || probe.reader.frame.length>best.track.reader.frame.length)){
       this.debug.target={x:probe.x-.015,y:probe.y-.015,w:.03,h:.03,xCenter:probe.x,yCenter:probe.y,locked:true,seen:true};
       return {screen:true,x:probe.x,y:probe.y,locked:true,activity:true,bytes,total:assembly?.total,packetBytes:probe.reader.frame.length,packetTotal:probe.reader.packetTotal,calibrated:probe.reader.calibrated};
@@ -444,16 +473,48 @@ class ScreenTracker {
     return {screen:true,x:t.x,y:t.y,locked:!!t.reader.frame,reacquiring:now-t.seen>500,activity:!!t.reader.frame||(t.reader.sync.length>1&&t.reader.lastPulse!==null&&now-t.reader.lastPulse<800),sync:t.reader.sync.length,contrast:t.area,bytes,total:assembly?.total,packetBytes:t.reader.frame?.length||0,packetTotal:t.reader.packetTotal,failures:this.failures,calibrated:t.reader.calibrated,rejected:t.reader.rejected};
   }
   collect(packet,now){
+    this.pruneAssemblies(now);
     if(packet.total===0)return {message:'',receipt:packet.tag};
-    const key=packet.tag.join('.');
-    if(!this.assembly||this.assembly.key!==key||this.assembly.total!==packet.total||now-this.assembly.last>180000){
-      this.assembly={key,total:packet.total,data:new Uint8Array(packet.total),seen:new Uint8Array(packet.total),last:now,tag:packet.tag,repairedBytes:0};
+    const key=packet.tag.join('.'),id=key+':'+packet.total;
+    const multi=packet.data.length!==packet.total;
+    let a=this.assemblies.get(id);
+    if(!a){
+      a={key,total:packet.total,data:new Uint8Array(packet.total),seen:new Uint8Array(packet.total),bytes:0,last:now,tag:packet.tag.slice(),repairedBytes:0};
+      // A self-contained message needs no retained slot and cannot evict
+      // an unrelated partial. A fourth partial replaces the weakest one.
+      if(multi){
+        if(this.assemblies.size>=SCREEN_ASSEMBLY_LIMIT){
+          let weakest=null;
+          for(const entry of this.assemblies){
+            const candidate=entry[1],prior=weakest?.[1];
+            if(!prior||candidate.bytes<prior.bytes||candidate.bytes===prior.bytes&&candidate.last<prior.last)weakest=entry;
+          }
+          this.assemblies.delete(weakest[0]);
+          if(this.assembly===weakest[1])this.assembly=null;
+        }
+        this.assemblies.set(id,a);
+      }
     }
-    const a=this.assembly;a.last=now;
-    if(packet.erasureBytes&&a.seen.slice(packet.offset,packet.offset+packet.data.length).some(value=>!value))a.repairedBytes+=packet.erasureBytes;
-    for(let i=0;i<packet.data.length;i++){a.data[packet.offset+i]=packet.data[i];a.seen[packet.offset+i]=1}
-    const bytes=a.seen.reduce((sum,value)=>sum+value,0);
-    if(bytes!==a.total)return {bytes};
-    try{return {message:new TextDecoder('utf-8',{fatal:true}).decode(a.data),receipt:a.tag,repairedBytes:a.repairedBytes}}catch{this.assembly=null;return {bytes:0}}
+    // Individually valid packets with the same tag can still disagree.
+    // Reject the entire conflicting packet before writing any new bytes.
+    for(let i=0;i<packet.data.length;i++){
+      const index=packet.offset+i;
+      if(a.seen[index]&&a.data[index]!==packet.data[i])return {bytes:a.bytes};
+    }
+    const prior=a.bytes;
+    for(let i=0;i<packet.data.length;i++){
+      const index=packet.offset+i;
+      if(!a.seen[index]){a.data[index]=packet.data[i];a.seen[index]=1;a.bytes++}
+    }
+    if(a.bytes>prior){
+      a.last=now;
+      a.repairedBytes+=packet.erasureBytes||0;
+      if(multi)this.assembly=a;
+    }
+    if(a.bytes!==a.total)return {bytes:a.bytes};
+    this.assemblies.delete(id);
+    if(this.assembly===a)this.assembly=null;
+    this.pruneAssemblies(now);
+    try{return {message:new TextDecoder('utf-8',{fatal:true}).decode(a.data),receipt:a.tag,repairedBytes:a.repairedBytes}}catch{return {bytes:0}}
   }
 }

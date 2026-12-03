@@ -139,6 +139,83 @@ class DualLane {
 
 const dualLuma=(rgba,p)=>rgba[p]+2*rgba[p+1]+rgba[p+2];
 
+function neutralShape(levels,w,h,cx,cy,floor){
+  const mask=new Uint8Array(w*h),start=Math.max(0,Math.min(w-1,Math.round(cx)))+
+    w*Math.max(0,Math.min(h-1,Math.round(cy)));
+  const list=levels[start]>=floor?[start]:[];
+  mask[start]=1;
+  for(let k=0;k<list.length&&list.length<90;k++){
+    const q=list[k], x=q%w, y=Math.floor(q/w);
+    for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+      if(u<0||u>=w||v<0||v>=h)continue;
+      const i=v*w+u;
+      if(mask[i]||levels[i]<floor)continue;
+      mask[i]=1;list.push(i);
+    }
+  }
+  if(list.length<6||list.length>=90)return;
+  let x=0,y=0,average=0;
+  for(const k of list){x+=k%w;y+=Math.floor(k/w);average+=levels[k]}
+  x/=list.length;y/=list.length;average/=list.length;
+  let xx=0,yy=0,xy=0;
+  for(const k of list){
+    const dx=k%w-x,dy=Math.floor(k/w)-y;
+    xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;
+  }
+  const angle=.5*Math.atan2(2*xy,xx-yy),vx=Math.cos(angle),vy=Math.sin(angle);
+  let extent=0,cross=0;
+  for(const k of list){
+    const dx=k%w-x,dy=Math.floor(k/w)-y;
+    extent=Math.max(extent,Math.abs(dx*vx+dy*vy));cross=Math.max(cross,Math.abs(-dx*vy+dy*vx));
+  }
+  if(extent<1.4||cross<.6||extent/cross>4)return;
+  return {x,y,vx,vy,extent,cross,average,area:list.length};
+}
+
+class NeutralDualLane{
+  constructor(s,floor,now){
+    this.geometry=s;this.floor=floor;this.neutralAt=now;
+    this.lane=new DualLane(0,1,0,now);
+  }
+  patch(rgba,x,y){
+    const groups=[];
+    for(let dy=-2;dy<=2;dy+=2)for(let dx=-2;dx<=2;dx+=2){
+      const nx=Math.max(0,Math.min(WIDTH-1,Math.round((x+.5)*WIDTH/32+dx)));
+      const ny=Math.max(0,Math.min(HEIGHT-1,Math.round((y+.5)*HEIGHT/24+dy)));
+      groups.push(dualLuma(rgba,(ny*WIDTH+nx)*4)*.25);
+    }
+    groups.sort((a,b)=>a-b);
+    return (groups[3]+groups[4]+groups[5])/3;
+  }
+  samplePair(rgba,g){
+    const shift=.52*g.extent;
+    return [this.patch(rgba,g.x+shift*g.vx,g.y+shift*g.vy),this.patch(rgba,g.x-shift*g.vx,g.y-shift*g.vy)];
+  }
+  sample(levels,rgba,now){
+    let g=this.geometry;
+    const proposed=neutralShape(levels,32,24,g.x,g.y,this.floor);
+    let values;
+    if(proposed&&proposed.area>=.73*g.area&&proposed.area<=1.32*g.area&&
+      Math.hypot(proposed.x-g.x,proposed.y-g.y)<2.25&&
+      Math.abs(proposed.vx*g.vx+proposed.vy*g.vy)>.84&&
+      Math.abs(proposed.average-g.average)<36){
+      if(proposed.vx*g.vx+proposed.vy*g.vy<0){proposed.vx*=-1;proposed.vy*=-1}
+      values=this.samplePair(rgba,proposed);
+      // Neutral support must be bright in both inferred interiors. An
+      // illuminated half alone cannot steer the geometry.
+      if(Math.min(...values)>this.floor&&Math.abs(values[0]-values[1])<30){
+        this.geometry={...proposed,area:.94*g.area+.06*proposed.area};
+        this.neutralAt=now;
+        if(this.lane.level===-1)this.lane.base=.92*this.lane.base+
+          .08*(values[0]-values[1])/(values[0]+values[1]+24);
+        return this.lane.sample(values,now);
+      }
+    }
+    values=this.samplePair(rgba,g);
+    return this.lane.sample(values,now);
+  }
+}
+
 class DualTracker {
   constructor(region=null){
     this.region=region;
@@ -147,7 +224,7 @@ class DualTracker {
     this.previous=new Float32Array(n);
     this.levels=new Float32Array(n);
     this.delta=new Float32Array(n);
-    this.lanes=[];
+    this.lanes=[];this.neutral=[];
   }
   frame(rgba,now){
     const {w,h,levels,previous,delta}=this;
@@ -161,7 +238,7 @@ class DualTracker {
       delta[i]=levels[i]-previous[i];sum+=delta[i];
     }
     if(this.time===undefined||now-this.time>600){
-      this.lanes=[];previous.set(levels);this.time=now;return {};
+      this.lanes=[];this.neutral=[];previous.set(levels);this.time=now;return {};
     }
     this.time=now;
     const common=sum/levels.length;
@@ -183,17 +260,33 @@ class DualTracker {
     };
     const bright=diverse(pos),dim=diverse(neg);
     this.lanes=this.lanes.filter(l=>now-l.last<850);
+    this.neutral=this.neutral.filter(l=>now-l.neutralAt<760);
+    let tracked;
+    for(const lane of this.neutral)tracked=lane.sample(levels,rgba,now)||tracked;
     for(const [a] of bright)for(const [b] of dim){
       if(this.distance(a,b)<2||this.distance(a,b)>28||this.lanes.length>=16)continue;
       const ratio=(x,y)=>(x-y)/(x+y+24);
       const pre=ratio(previous[a],previous[b]),post=ratio(levels[a],levels[b]);
+      if(this.neutral.length<3&&Math.min(Math.abs(pre),Math.abs(post))<.16&&Math.abs(pre-post)>.30){
+        const neutral=Math.abs(pre)<Math.abs(post)?previous:levels, xx=(a%w+b%w)/2, yy=(Math.floor(a/w)+Math.floor(b/w))/2;
+        const floor=Math.min(neutral[a],neutral[b])*.71;
+        const s=neutralShape(neutral,w,h,xx,yy,floor);
+        if(s&&!this.neutral.some(l=>Math.hypot(s.x-l.geometry.x,s.y-l.geometry.y)<3)){
+          const nx=a%w-b%w,ny=Math.floor(a/w)-Math.floor(b/w);
+          if(Math.abs((nx*s.vx+ny*s.vy)/Math.hypot(nx,ny))>.62){
+            const lane=new NeutralDualLane(s,floor,now);
+            this.neutral.push(lane);
+            tracked=lane.sample(levels,rgba,now)||tracked;
+          }
+        }
+      }
       if(Math.min(Math.abs(pre),Math.abs(post))>.23||Math.abs(pre-post)<.18)continue;
       if(this.lanes.some(l=>this.distance(a,l.a)<1.5&&this.distance(b,l.b)<1.5||
         this.distance(a,l.b)<1.5&&this.distance(b,l.a)<1.5))continue;
       this.lanes.push(new DualLane(a,b,Math.abs(pre)<Math.abs(post)?pre:post,now));
     }
     previous.set(levels);
-    let reading,packet,hint,rank=0,hintRank=0;
+    let reading,packet=tracked,hint,rank=0,hintRank=0;
     for(const lane of this.lanes){
       packet=lane.sample(levels,now)||packet;
       const score=lane.frame?100+lane.frame.length:lane.hit>=7&&now-lane.previous<600?Math.min(lane.hit,30):0;

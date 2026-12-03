@@ -22,6 +22,6 @@ node tests/dual-erasure.cjs
 node tests/focus.cjs
 ```
 
-전체 빠른 확인: `bash scripts/test.sh`. 느린 합성 시나리오 묶음: `bash scripts/test.sh --field`. 사용자 영상은 저장소에 들어 있지 않습니다. 본인 영상이 있다면 `node tests/replay-optical.cjs`로 입력 형식을 확인할 수 있습니다.
+전체 빠른 확인: `bash scripts/test.sh`. 느린 합성 시나리오 묶음: `bash scripts/test.sh --field`. 손떨림·노출·프레임 공백을 겹친 비교: `node scripts/stress-optical.cjs`. 사용자 영상은 저장소에 들어 있지 않습니다. 본인 영상이 있다면 `node tests/replay-optical.cjs`로 입력 형식을 확인할 수 있습니다.
 
 `dist/`가 실행 소스, `tests/`가 검증 코드입니다. 실기기 영상·개인 메시지·배포 설정은 커밋하지 않습니다.

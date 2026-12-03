@@ -1,8 +1,8 @@
 // A pixel at the source supplies pulse timing. Its surroundings retain color
 // when the center clips to white, including light reflected from a bezel.
 class GlowSample {
-  constructor(x,y,radius,holdGap=false){
-    Object.assign(this,{x,y,radius,holdGap});
+  constructor(x,y,radius,holdGap=false,requireParity=false){
+    Object.assign(this,{x,y,radius,holdGap,requireParity});
     this.levels=[];this.peak=null;this.reader=new CalibratedScreenReader();
     this.syncPulses=[];this.recovery=null;
   }
@@ -54,6 +54,7 @@ class GlowSample {
     // Keep the existing decoder, and use preamble timing to identify holes
     // when a distant/clipped source loses a pulse entirely.
     const repaired=this.recover(symbol,this.start);
+    if(this.requireParity)return repaired;
     const reader=this.reader;
     reader.pulseStart=this.start;
     reader.lastPulse=now;
@@ -79,13 +80,13 @@ class GlowSample {
     const observed=history.slice(1-SCREEN_STRONG_SYNC.length);
     const partial=matchedPreambleWithHole(observed,SCREEN_STRONG_SYNC,140,550);
     if(partial){
-      this.recovery=new TimedScreenRecovery(partial.onsets,true);history.length=0;return;
+      this.recovery=new TimedScreenRecovery(partial.onsets,true,this.requireParity);history.length=0;return;
     }
     if(history.length!==SCREEN_STRONG_SYNC.length)return;
     let errors=0;
     for(let i=0;i<history.length;i++)if(history[i].symbol!==SCREEN_STRONG_SYNC[i])errors++;
-    if(errors>1)return;
-    const next=new TimedScreenRecovery(history.map(p=>p.start));
+    if(errors>(this.requireParity?0:1))return;
+    const next=new TimedScreenRecovery(history.map(p=>p.start),false,this.requireParity);
     if(next.active){this.recovery=next;history.length=0}
   }
 }

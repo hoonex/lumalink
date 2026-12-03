@@ -7,10 +7,14 @@ if(!path) {
 const pts=Number.isNaN(Number(clock))?JSON.parse(fs.readFileSync(clock)).frames.map(f=>Number(f.best_effort_timestamp_time)*1000):null;
 const fps=pts?null:Number(clock);
 assert(pts?.length||fps>0,'positive FPS or frame timestamps required');
-const source=['codec','tracker','fec','screen','calibration','glow','dual'].map(n=>fs.readFileSync((process.env.LUMA_SOURCE_DIR||'dist')+'/'+n+'.js','utf8')).join('\n');
-const api=vm.runInNewContext(source+'\n({OpticalTracker,GlowTracker,DualTracker,readOpticalFrame,WIDTH,HEIGHT})',{TextEncoder,TextDecoder});
+const sourceDir=process.env.LUMA_SOURCE_DIR||'dist';
+const modules=['codec','tracker','fec','screen','calibration','glow','dual'];
+if(fs.existsSync(sourceDir+'/weak.js'))modules.push('weak');
+const source=modules.map(n=>fs.readFileSync(sourceDir+'/'+n+'.js','utf8')).join('\n');
+const api=vm.runInNewContext(source+'\n({OpticalTracker,GlowTracker,DualTracker,readOpticalFrame,WIDTH,HEIGHT,Weak:typeof WeakLightFinder==="undefined"?null:WeakLightFinder})',{TextEncoder,TextDecoder});
 const fd=fs.openSync(path,'r'),n=api.WIDTH*api.HEIGHT,buf=new Uint8ClampedArray(n*4),gray=new Uint8Array(n);
 const receiver=new api.OpticalTracker(),glow=new api.GlowTracker(null),dual=new api.DualTracker();
+const weak=api.Weak?new api.Weak():null;
 if(process.env.LUMA_DISABLE_PATCHES&&glow.patches)glow.patches.frame=()=>undefined;
 let frames=0,furthest='searching',message,receivedAt=null;
 for(let bytes;(bytes=fs.readSync(fd,buf,0,buf.length))>0;frames++){
@@ -19,7 +23,8 @@ for(let bytes;(bytes=fs.readSync(fd,buf,0,buf.length))>0;frames++){
  assert(Number.isFinite(now),'frame timestamp missing');
  for(let p=0;p<n;p++)gray[p]=(buf[p*4]+2*buf[p*4+1]+buf[p*4+2])/4;
  const light=glow.frame(buf,now),zones=dual.frame(buf,now);
- const f=api.readOpticalFrame(receiver,gray,now,buf,[light.packet,zones.packet].filter(Boolean));
+ const possible=weak&&(!light.reading?.locked&&!zones.reading?.locked||weak.lanes.length)?weak.frame(buf,now):null;
+ const f=api.readOpticalFrame(receiver,gray,now,buf,[light.packet,zones.packet,possible?.packet].filter(Boolean));
  if(f.message){message=f.message;receivedAt=now;furthest='verified';break}
  if(f.locked||light.reading?.locked||zones.reading?.locked)furthest='packet';
  else if(furthest!=='packet'&&(f.period||light.reading?.period||zones.reading?.period))furthest='cadence';

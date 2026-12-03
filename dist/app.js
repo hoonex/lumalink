@@ -173,7 +173,7 @@ function scan(id,ackOnly){
  let detailContext=null;
  let local=null,selection=null,begun=false,generation=0,lastFrameWall=performance.now();
  $('captureNotice').hidden=true;
- let glow=new GlowTracker(null),dualTracker=new DualTracker(),glowReading=null;
+ let glow=new GlowTracker(null),dualTracker=new DualTracker(),weakFinder=new WeakLightFinder(),glowReading=null;
  const pendingPackets=[];
  readyTimer=setTimeout(()=>{if(!begun&&id===serial)useLocal()},2000);
  function useLocal(){
@@ -184,7 +184,7 @@ function scan(id,ackOnly){
    begin();
  }
  try{
-   decoderWorker=new Worker('decoder-worker.js?v=sync-2');
+   decoderWorker=new Worker('decoder-worker.js?v=range-2');
    decoderWorker.onerror=event=>{event.preventDefault();if(id===serial)useLocal()};
    decoderWorker.onmessage=event=>{
      if(id!==serial)return;
@@ -210,7 +210,7 @@ function scan(id,ackOnly){
  function selectPoint(point){
    resetSelection();
    selection=point;view.history=[];focus.reset(point);
-   glow=new GlowTracker(point);dualTracker=new DualTracker(point);glowReading=null;
+   glow=new GlowTracker(point);dualTracker=new DualTracker(point);weakFinder=new WeakLightFinder();glowReading=null;
    if(decoderWorker)decoderWorker.postMessage({type:'select',...point});else local.select(point.x,point.y);
  }
  $('viewer').onclick=event=>{
@@ -220,7 +220,7 @@ function scan(id,ackOnly){
  $('viewer').onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPoint({x:.5,y:.5})}};
  $('autoArea').onclick=()=>{
    resetSelection();
-   selection=null;focus.reset();glow=new GlowTracker(null);dualTracker=new DualTracker();glowReading=null;
+   selection=null;focus.reset();glow=new GlowTracker(null);dualTracker=new DualTracker();weakFinder=new WeakLightFinder();glowReading=null;
    view.history=[];if(decoderWorker)decoderWorker.postMessage({type:'auto'});else local.clearSelection();
  };
  $('showMask').onclick=()=>{maskVisible=!maskVisible;$('showMask').setAttribute('aria-pressed',maskVisible)};
@@ -288,7 +288,8 @@ function scan(id,ackOnly){
      const light=glow.frame(pixels,media);
      const zones=dualTracker.frame(pixels,media);
      glowReading=light.reading?.locked?light.reading:zones.reading||light.reading;
-     const fine=focus.frame(v,media,[light.hint,zones.hint],({x,y,w,h})=>{
+     const weak=!selection&&(!glowReading?.locked||weakFinder.lanes.length)?weakFinder.frame(pixels,media):{};
+     const fine=focus.frame(v,media,[light.hint,zones.hint,weak.hint],({x,y,w,h})=>{
        if(!detailContext){const target=document.createElement('canvas');target.width=WIDTH;target.height=HEIGHT;detailContext=target.getContext('2d',{willReadFrequently:true})}
        if(!detailContext)return null;
        if(!ackOnly&&attemptLog)attemptLog.detailFrames++;
@@ -296,7 +297,7 @@ function scan(id,ackOnly){
        return detailContext.getImageData(0,0,WIDTH,HEIGHT).data;
      });
      if(fine.reading&&(!glowReading||fine.reading.locked&&!glowReading.locked))glowReading=fine.reading;
-     for(const p of [light.packet,zones.packet,fine.packet])if(p&&pendingPackets.length<16)pendingPackets.push(p);
+     for(const p of [light.packet,zones.packet,fine.packet,weak.packet])if(p&&pendingPackets.length<16)pendingPackets.push(p);
      const preparedAt=performance.now();
      frameHealth?.beforeDecode(preparedAt-lastFrameWall);
      if(decoderWorker){
