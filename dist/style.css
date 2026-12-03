@@ -93,7 +93,13 @@ details[open] .diagnostic-body { animation: arrive 160ms var(--ease) both }
 #swatch { width: 16px; height: 16px; border-radius: 5px; background: var(--raised); display: block }
 #trace { display: block; width: 100%; height: 40px; margin-top: 6px }
 /* The lamp is data, never animate or blend its colors. */
-#lamp { width: 100%; height: clamp(220px,45svh,430px); background: #080808; border-radius: var(--radius); margin: 20px 0; transition: none; animation: none }
+#lamp { width: min(calc(100% + 20px),107%); height: clamp(204px,41.85svh,399px); background: #080808; border-radius: 18px; margin: 12px 0 16px; align-self: center; transition: none; animation: none }
+/* Keep the emitter clear of moving progress text. Width grows by at most 7%;
+   height is at most 93% of the prior box, so its bounding area does not grow. */
+main:has(#lamp:not([hidden])) { display: flex; flex-direction: column }
+main:has(#lamp:not([hidden])) nav { order: -3; margin-bottom: 0 }
+main:has(#lamp:not([hidden])) #lamp { order: -2 }
+main:has(#lamp:not([hidden])) .stage { order: -1 }
 #editor { position: relative; background: var(--surface); border-radius: var(--radius); padding: 14px 17px 0 }
 label { display: block; font-size: 14px; font-weight: 640; color: var(--muted) }
 textarea { display: block; width: 100%; min-height: 132px; resize: vertical; background: transparent; border-radius: 8px; padding: 10px 0 37px; font-size: 19px; line-height: 1.45; caret-color: var(--accent) }
@@ -134,14 +140,14 @@ body:is([data-state=reading],[data-phase=received],[data-phase=confirmed]) h1 { 
   header { min-height: 62px }
   nav { margin-bottom: 19px }
   #viewer { height: clamp(175px,30svh,260px) }
-  #lamp { height: 36svh; min-height: 190px }
+  #lamp { height: 33.48svh; min-height: 176px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
   button:active:not(:disabled) { transform: none }
 }
 #lamp > i { display: none }
-#lamp[data-zone] { display: flex; overflow: hidden }
+#lamp[data-zone] { display: flex; gap: 4%; background: #8a8a8a; overflow: hidden }
 #lamp[data-zone] > i { display: block; flex: 1; background: #b8b8b8 }
 #lamp[data-zone=left] > i:first-child, #lamp[data-zone=right] > i:last-child { background: #f5f5f5 }
 #lamp[data-zone=left] > i:last-child, #lamp[data-zone=right] > i:first-child { background: #151515 }
