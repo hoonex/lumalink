@@ -29,26 +29,43 @@ class TimedDualReader {
         if(frame.missing.size>4){this.frame=null;return}
         if(frame.index%8)return;
         let packet;
-        if(frame.missing.size||frame.short.size){
+        if(frame.missing.size||frame.short.size||frame.incompletePreamble){
           const erasures=[...frame.missing];
           if(frame.bytes.length===22)packet=readStrongPacket(erasures.length?fecDecodeErasures(frame.bytes,erasures):fecDecode(frame.bytes));
           else packet=repairShort(frame.bytes,erasures);
         }
-        if(packet){packet.erasureBytes=frame.missing.size;packet.shortPulseBytes=frame.short.size;this.frame=null;return packet}
+        if(packet){
+          packet.erasureBytes=frame.missing.size;packet.shortPulseBytes=frame.short.size;
+          if(frame.incompletePreamble)packet.preambleRecovered=true;
+          this.frame=null;return packet;
+        }
         if(frame.bytes.length===22)this.frame=null;
         return;
       }
     }
-    if(history.length&&time-history.at(-1).time>370)history.length=0;
+    // Preserve a possible one-bit hole (roughly two periods). A longer
+    // silence cannot join two separate transmissions into one preamble.
+    if(history.length&&time-history.at(-1).time>670)history.length=0;
     history.push({bit,time});
     if(history.length>DUAL_SYNC_BITS.length)history.shift();
-    if(history.length!==DUAL_SYNC_BITS.length)return;
-    const invert=history[0].bit^DUAL_SYNC_BITS[0];
-    if(history.some((p,i)=>(p.bit^invert)!==DUAL_SYNC_BITS[i]))return;
-    const period=(time-history[0].time)/(history.length-1);
-    if(period<195||period>290||history.slice(1).some((p,i)=>Math.abs(p.time-history[i].time-period)>period*.30))return;
-    this.frame={last:time,period,invert,missing:new Set(),short:new Set(),bytes:[],index:0,value:0};
-    history.length=0;
+    if(history.length===DUAL_SYNC_BITS.length){
+      const invert=history[0].bit^DUAL_SYNC_BITS[0];
+      const period=(time-history[0].time)/(history.length-1);
+      if(period>=195&&period<=290&&history.every((p,i)=>(p.bit^invert)===DUAL_SYNC_BITS[i]&&
+        (i===0||Math.abs(p.time-history[i-1].time-period)<=period*.30))){
+        this.startFrame(time,period,invert);
+        return;
+      }
+    }
+    if(history.length>=DUAL_SYNC_BITS.length-1){
+      const pulses=history.slice(1-DUAL_SYNC_BITS.length).map(p=>({symbol:p.bit,start:p.time}));
+      const match=matchedPreambleWithHole(pulses,DUAL_SYNC_BITS,195,290,true);
+      if(match)this.startFrame(time,match.period,match.invert,true);
+    }
+  }
+  startFrame(last,period,invert,incompletePreamble=false){
+    this.frame={last,period,invert,incompletePreamble,missing:new Set(),short:new Set(),bytes:[],index:0,value:0};
+    this.sync.length=0;
   }
   writeBit(frame,bit){
     frame.value=(frame.value<<1)|bit;

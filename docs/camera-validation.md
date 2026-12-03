@@ -49,3 +49,7 @@ To test the archived footage privately, crop the receiver camera-preview viewpor
 ## timing-1
 - Did not change the waveform, screen brightness, torch pacing, or the established fast receiver. Brief high-contrast observations are only offered to the timed reader after a trusted preamble and within ±22% of the predicted slot. Reed–Solomon and CRC still gate delivery.
 - Repeat `node tests/soft-pulse.cjs` to reproduce one-bright-frame-per-symbol cases for screen color and dual-zone. Combined short pulses and deliberate erasures pass; invalid, off-slot, preamble-free and clipped achromatic controls fail cleanly.
+
+## sync-2
+- The receive paths can reconstruct one missing **interior** strong-preamble observation provided observed symbols, polarity, both boundary observations, and an unambiguous two-period gap match. The existing exact acquisition paths and waveform stay intact; packets admitted through the incomplete-preamble path require Reed–Solomon and CRC verification.
+- Compare `node tests/preamble-hole.cjs` against the previous tree with `LUMA_SOURCE_DIR` and `LUMA_OBSERVE=1`. Four formerly failing synthetic cases with one missing start pulse plus two body losses recovered; six preamble-only negative controls did not acquire the timed lane.

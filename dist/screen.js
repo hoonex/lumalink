@@ -135,8 +135,42 @@ function shortPulseOnSlot(onset,last,period,maxSlots) {
   return slots>=1 && slots<=maxSlots && Math.abs(elapsed-slots*period)<=period*.22;
 }
 
+// A single absent interior preamble observation leaves one double-length
+// interval. Require all remaining symbols, both anchors and a unique clock.
+function matchedPreambleWithHole(pulses,pattern,minPeriod,maxPeriod,invert=false){
+  const length=pattern.length;
+  if(pulses.length!==length-1||length<5)return null;
+  const first=pulses[0].start,last=pulses.at(-1).start;
+  const period=(last-first)/(length-1);
+  if(!Number.isFinite(period)||period<minPeriod||period>maxPeriod)return null;
+  const polarity=invert?(pulses[0].symbol^pattern[0]):0;
+  let found=null;
+  for(let hole=1;hole<length-1;hole++){
+    const around=pulses[hole].start-pulses[hole-1].start;
+    if(!Number.isFinite(around)||Math.abs(around-period*2)>period*.29)continue;
+    let valid=true,previous=0;
+    for(let i=0;i<pulses.length;i++){
+      const slot=i+(i>=hole?1:0), observation=pulses[i];
+      if((observation.symbol^polarity)!==pattern[slot]||
+         !Number.isFinite(observation.start)||
+         Math.abs(observation.start-first-slot*period)>period*.30||
+         i>0&&Math.abs(observation.start-pulses[i-1].start-(slot-previous)*period)>period*.30){
+        valid=false;break;
+      }
+      previous=slot;
+    }
+    if(!valid)continue;
+    if(found)return null;
+    const onsets=pulses.map(p=>p.start);
+    onsets.splice(hole,0,(onsets[hole-1]+onsets[hole])/2);
+    found={onsets,period,invert:polarity};
+  }
+  return found;
+}
+
 class TimedScreenRecovery {
-  constructor(onsets) {
+  constructor(onsets, partialPreamble=false) {
+    this.partialPreamble=partialPreamble;
     const intervals = onsets.slice(1).map((start,index)=>start-onsets[index]);
     const period = (onsets.at(-1) - onsets[0]) / intervals.length;
     this.period = period;
@@ -172,7 +206,7 @@ class TimedScreenRecovery {
     }
     if(brief)this.short.add(this.symbols.length >> 2);
     this.symbols.push(symbol);
-    if ((!this.missing.size && !this.short.size) || this.symbols.length % 4 || this.symbols.length < 48) return;
+    if ((!this.missing.size && !this.short.size && !this.partialPreamble) || this.symbols.length % 4 || this.symbols.length < 48) return;
     const bytes = [];
     for (let index=0; index<this.symbols.length; index+=4) {
       bytes.push(this.symbols[index]<<6 | this.symbols[index+1]<<4 |
@@ -181,7 +215,7 @@ class TimedScreenRecovery {
     const erasures=[...this.missing];
     const packet = bytes.length === 22 ? readStrongPacket(erasures.length?fecDecodeErasures(bytes,erasures):fecDecode(bytes)) : repairShort(bytes,erasures);
     if(packet || bytes.length===22)this.active=false;
-    if (packet) {packet.erasureBytes = this.missing.size;packet.shortPulseBytes=this.short.size}
+    if (packet) {packet.erasureBytes = this.missing.size;packet.shortPulseBytes=this.short.size;packet.preambleRecovered=this.partialPreamble}
     return packet;
   }
 }

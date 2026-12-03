@@ -1,4 +1,4 @@
-importScripts('codec.js?v=mono-1','tracker.js?v=mono-1','fec.js?v=mono-1','screen.js?v=timing-1','calibration.js?v=edge-1');
+importScripts('codec.js?v=mono-1','tracker.js?v=mono-1','fec.js?v=mono-1','screen.js?v=sync-2','calibration.js?v=sync-2');
 const receiver = new OpticalTracker();
 self.postMessage({type:'ready'});
 self.onmessage = event => {

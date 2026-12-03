@@ -76,6 +76,11 @@ class GlowSample {
     const history=this.syncPulses;
     history.push({symbol,start});
     if(history.length>SCREEN_STRONG_SYNC.length)history.shift();
+    const observed=history.slice(1-SCREEN_STRONG_SYNC.length);
+    const partial=matchedPreambleWithHole(observed,SCREEN_STRONG_SYNC,140,550);
+    if(partial){
+      this.recovery=new TimedScreenRecovery(partial.onsets,true);history.length=0;return;
+    }
     if(history.length!==SCREEN_STRONG_SYNC.length)return;
     let errors=0;
     for(let i=0;i<history.length;i++)if(history[i].symbol!==SCREEN_STRONG_SYNC[i])errors++;

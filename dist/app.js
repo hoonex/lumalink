@@ -181,7 +181,7 @@ function scan(id,ackOnly){
    begin();
  }
  try{
-   decoderWorker=new Worker('decoder-worker.js?v=timing-1');
+   decoderWorker=new Worker('decoder-worker.js?v=sync-2');
    decoderWorker.onerror=event=>{event.preventDefault();if(id===serial)useLocal()};
    decoderWorker.onmessage=event=>{
      if(id!==serial)return;

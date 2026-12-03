@@ -71,6 +71,7 @@ class CalibratedScreenReader {
     this.failedPackets = 0;
     this.onsets = [];
     this.timed = null;
+    this.gapTimed=null;this.gapSync=[];
     this.pulseStart = null;
     this.candidates = [];
     this.recent = [];
@@ -193,7 +194,7 @@ class CalibratedScreenReader {
   observe(rgb, now) {
     if (this.lastPulse !== null && now - this.lastPulse > 2500) {
       this.decoder.reset();this.fallback.reset();this.history=[];this.samples=[];
-      this.period=0;this.recent=[];this.candidates=[];this.palette=null;this.lastPulse=null;this.darkSince=null;this.onsets=[];this.timed=null;this.lastBright=null;
+      this.period=0;this.recent=[];this.candidates=[];this.palette=null;this.lastPulse=null;this.darkSince=null;this.onsets=[];this.timed=null;this.gapTimed=null;this.gapSync=[];this.lastBright=null;
     }
     const reading=!!this.frame;
     let packet;
@@ -221,6 +222,7 @@ class CalibratedScreenReader {
       this.samples = [];
       this.onsets = [];
       this.timed = null;
+      this.gapTimed=null;this.gapSync=[];
     }
     this.last = now;
     if (rgb) {
@@ -245,6 +247,19 @@ class CalibratedScreenReader {
     }
 
     const raw = basicScreenColor(feature);
+    const gapPacket=this.gapTimed?.sample(raw,this.pulseStart);
+    if(gapPacket){
+      this.gapTimed=null;this.gapSync=[];this.decoder.reset();this.fallback.reset();
+      this.timed=null;this.candidates=[];this.history=[];this.onsets=[];
+      return gapPacket;
+    }
+    if(!this.gapTimed?.active){
+      const history=this.gapSync;
+      history.push({symbol:raw,start:this.pulseStart});
+      if(history.length>=SCREEN_STRONG_SYNC.length)history.shift();
+      const partial=matchedPreambleWithHole(history,SCREEN_STRONG_SYNC,140,550);
+      if(partial){this.gapTimed=new TimedScreenRecovery(partial.onsets,true);history.length=0}
+    }
     this.observeTiming(raw);
     const scanned=this.scanBody(raw);
 
@@ -298,6 +313,7 @@ class CalibratedScreenReader {
       this.decoder.reset();
       this.fallback.reset();
       this.timed = null;
+      this.gapTimed=null;this.gapSync=[];
     }
     if (!this.decoder.frame) {
       this.history = [];
