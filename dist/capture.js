@@ -55,40 +55,54 @@ class CaptureMeter {
   constructor() {
     this.input = [];
     this.processed = [];
-    this.lastPresented = null;
+    this.native = [];
+    this.nativeBreaks=0;this.nativeCompared=0;
     this.callbackGaps = 0;
     this.workerDrops = 0;
     this.processingMs = 0;
   }
-  observe(wall, media, presented) {
-    if (Number.isFinite(presented) && this.lastPresented !== null) {
-      this.callbackGaps += Math.max(0, presented - this.lastPresented - 1);
+  observe(wall) {
+    this.input.push(wall);
+    while (this.input.length > 1 && wall - this.input[0] > 1500) this.input.shift();
+  }
+  // Playback-quality counters include a different population of frames.
+  // Use only the compositor callback's own count and presentation clock.
+  noteNative(wall,metadata) {
+    const count=metadata?.presentedFrames,time=metadata?.presentationTime;
+    const prior=this.native.at(-1);
+    if(!Number.isSafeInteger(count)||count<0||!Number.isFinite(time)||time<0){
+      if(prior){this.native.length=0;this.nativeBreaks++}
+      return;
     }
-    if (Number.isFinite(presented)) this.lastPresented = presented;
-    this.input.push({wall, media, presented});
-    while (this.input.length > 2 && wall - this.input[0].wall > 1500) this.input.shift();
+    if(prior&&(count<prior.count||wall-prior.wall>2000||time-prior.time>2000||
+               time<prior.time||count!==prior.count&&time===prior.time)){
+      this.native.length=0;this.nativeBreaks++;
+    }else if(prior){
+      if(count===prior.count)return;
+      this.nativeCompared++;this.callbackGaps+=count-prior.count-1;
+    }
+    this.native.push({wall,time,count});
+    while(this.native.length>1&&wall-this.native[0].wall>1500)this.native.shift();
   }
   get skipped(){return this.callbackGaps+this.workerDrops}
   complete(wall, processingMs) {
     this.processed.push(wall);
-    while (this.processed.length > 2 && wall - this.processed[0] > 1500) this.processed.shift();
+    while (this.processed.length > 1 && wall - this.processed[0] > 1500) this.processed.shift();
     this.processingMs = this.processingMs * 0.8 + processingMs * 0.2;
   }
   values(wall) {
     const first = this.input[0], last = this.input.at(-1);
-    let inputFps = 0, analysisFps = 0;
-    if (first && last && last.media > first.media) {
-      const count = Number.isFinite(first.presented) && Number.isFinite(last.presented)
-        ? last.presented - first.presented : this.input.length - 1;
-      inputFps = count * 1000 / (last.media - first.media);
+    const nativeFirst=this.native[0],nativeLast=this.native.at(-1);
+    let inputFps=0, analysisFps=0, presentationFps=null;
+    if(last>first&&wall-last<=1800)inputFps=(this.input.length-1)*1000/(last-first);
+    if(nativeLast&&nativeLast.time>nativeFirst.time&&wall-nativeLast.wall<=1800){
+      presentationFps=(nativeLast.count-nativeFirst.count)*1000/(nativeLast.time-nativeFirst.time);
     }
-    if (this.processed.length > 1) {
+    if (this.processed.length > 1 && wall-this.processed.at(-1)<=1800) {
       analysisFps = (this.processed.length - 1) * 1000 /
         Math.max(1, this.processed.at(-1) - this.processed[0]);
     }
-    if (!last || wall - last.wall > 1800) inputFps = 0;
-    if (!this.processed.length || wall - this.processed.at(-1) > 1800) analysisFps = 0;
-    return {inputFps, analysisFps, skipped:this.skipped, processingMs:this.processingMs};
+    return {inputFps, presentationFps, analysisFps, skipped:this.skipped, processingMs:this.processingMs};
   }
 }
 // Bounded report-only measurements. These are browser observations, not

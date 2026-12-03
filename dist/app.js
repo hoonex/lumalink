@@ -164,7 +164,7 @@ function scan(id,ackOnly){
  const g=c.getContext('2d',{willReadFrequently:true}),meter=new CaptureMeter();
  const clock=new CaptureClock(performance.now());
  const frameHealth=!ackOnly&&attemptLog?new FrameHealth():null;
- if(frameHealth)attemptLog.frameHealth=frameHealth;
+ if(frameHealth){attemptLog.frameHealth=frameHealth;attemptLog.captureMeter=meter;}
  let dispatchWait=0;
  const view=new AnalysisView($('mark'),$('trace')),feedback=new ReceptionFeedback();
  ackOnlyView=ackOnly;
@@ -265,14 +265,15 @@ function scan(id,ackOnly){
    if(id!==serial)return;
    const now=performance.now(),stats=meter.values(now),settings=stream?.getVideoTracks()[0]?.getSettings?.()||{};
    const notice=$('captureNotice');
-   notice.hidden=!cameraFramesStalled(now,lastFrameWall);
-   if(!notice.hidden)setText('captureNotice',lang==='ko'?'카메라 영상이 멈췄어요. 계속되면 카메라를 다시 켜세요.':'Camera frames have stopped. Restart the camera if this continues.');
+   notice.hidden=document.hidden||!cameraFramesStalled(now,lastFrameWall);
+   if(!notice.hidden)setText('captureNotice',lang==='ko'?'새 카메라 프레임을 수집하지 못했어요. 계속되면 카메라를 다시 켜세요.':'The receiver has not sampled a fresh camera frame. Restart the camera if this continues.');
    const configured=settings.frameRate?Math.round(settings.frameRate):'—';
    if(!ackOnly&&attemptLog)attemptLog.configured=settings.frameRate?Math.round(settings.frameRate):null;
    $('fpsBrief').textContent=stats.analysisFps.toFixed(0)+' fps';
+   const presented=stats.presentationFps?.toFixed(1)??'—';
    $('fps').textContent=lang==='ko'
-     ?'카메라 설정 '+configured+' · 입력 '+stats.inputFps.toFixed(1)+' · 분석 '+stats.analysisFps.toFixed(1)+' fps · 건너뜀 '+stats.skipped
-     :'Camera '+configured+' · Input '+stats.inputFps.toFixed(1)+' · Analysis '+stats.analysisFps.toFixed(1)+' fps · Skipped '+stats.skipped;
+     ?'카메라 설정 '+configured+' · 브라우저 표시 '+presented+' · 수집 '+stats.inputFps.toFixed(1)+' · 분석 '+stats.analysisFps.toFixed(1)+' fps'
+     :'Configured '+configured+' · Browser presented '+presented+' · Sampled '+stats.inputFps.toFixed(1)+' · Analysis '+stats.analysisFps.toFixed(1)+' fps';
  }
  updateStats();statsTimer=setInterval(updateStats,250);
 
@@ -280,7 +281,7 @@ function scan(id,ackOnly){
    if(id!==serial)return;
    const sample=v.readyState>=2?clock.sample(v,metadata,performance.now()):null;
    if(sample){
-     const media=sample.media;lastFrameWall=performance.now();meter.observe(lastFrameWall,media,sample.presented);
+     const media=sample.media;lastFrameWall=performance.now();meter.observe(lastFrameWall);
      if(!ackOnly&&attemptLog)attemptLog.frames++;
      frameHealth?.observe(sample.rawMedia,metadata?'native':'poll');
      g.drawImage(v,0,0,WIDTH,HEIGHT);
@@ -315,6 +316,8 @@ function scan(id,ackOnly){
    }
  }
  function nativeTick(now,metadata){
+   if(id!==serial)return;
+   if(!document.hidden){meter.noteNative(performance.now(),metadata);recordFrameDrops()}
    tick(now,metadata);
    if(id===serial)videoFrame=v.requestVideoFrameCallback(nativeTick);
  }
@@ -434,4 +437,4 @@ $('copyAttempt').onclick=async()=>{
 $('test').onclick=()=>start('test');$('source').onchange=()=>{status=phase==='received'?17:null;render()};
 $('msg').oninput=()=>{status=null;render()};$('tx').onclick=()=>switchMode(false);$('rx').onclick=()=>switchMode(true);
 $('lang').onclick=()=>{lang=lang==='ko'?'en':'ko';localStorage.lumaLang=lang;$('copyNote').textContent='';render()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!['idle','received','confirmed','sent','paused'].includes(phase)){if(activeKind==='receive')pauseReceive();else if(activeKind==='reply'){stop();phase='received';status=17;render()}else idle()}});window.addEventListener('pagehide',stop);render();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!['idle','received','confirmed','sent','paused'].includes(phase)){if(activeKind==='receive')pauseReceive('page hidden');else if(activeKind==='reply'){stop();phase='received';status=17;render()}else idle()}});window.addEventListener('pagehide',stop);render();

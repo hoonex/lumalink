@@ -3,11 +3,13 @@ const {CaptureMeter,CaptureClock,videoBounds,videoPoint}=vm.runInNewContext(fs.r
 const meter=new CaptureMeter();
 for(let frame=0;frame<=60;frame++){
   const now=frame*1000/60;
-  meter.observe(now,now,frame*2);
+  meter.noteNative(now,{presentedFrames:frame*2,presentationTime:now});
+  meter.observe(now);
   if(frame%2===0)meter.complete(now,4);
 }
 const stats=meter.values(1000);
-assert(Math.abs(stats.inputFps-120)<.01);
+assert(Math.abs(stats.inputFps-60)<.01);
+assert(Math.abs(stats.presentationFps-120)<.01);
 assert(Math.abs(stats.analysisFps-30)<.01);
 assert.equal(stats.skipped,60);
 assert.equal(meter.values(4000).inputFps,0);
@@ -86,3 +88,37 @@ for(const hz of [24,30,60]){
  assert.equal(Math.round(gaps.at(-1)),Math.round(800+1000/hz));
 }
 console.log('Raw browser timestamps remain distinguishable from the monotonic decoder clock PASS');
+
+const nativeMeter=new CaptureMeter(),meta=(n,t)=>({presentedFrames:n,presentationTime:t});
+nativeMeter.noteNative(10,meta(10,9));
+nativeMeter.observe(10);
+nativeMeter.observe(25); // Polling adds a sample, never a compositor count.
+nativeMeter.noteNative(43,meta(11,42));
+nativeMeter.noteNative(44,meta(11,42)); // Duplicate callback identity.
+nativeMeter.noteNative(112,meta(13,108)); // One submitted frame not seen by these callbacks.
+assert.equal(nativeMeter.callbackGaps,1);
+assert.equal(nativeMeter.values(112).inputFps,1000/15);
+assert.equal(nativeMeter.values(112).presentationFps,3000/99);
+nativeMeter.noteNative(2600,meta(75,2599)); // Suspended/gapped observation: no guessed drops.
+assert.equal(nativeMeter.callbackGaps,1);
+assert.equal(nativeMeter.values(2600).presentationFps,null);
+nativeMeter.noteNative(2633,meta(1,2632)); // Counter reset.
+nativeMeter.noteNative(2666,meta(2,2665));
+assert.equal(nativeMeter.callbackGaps,1);
+assert.equal(nativeMeter.values(2666).presentationFps,1000/33);
+nativeMeter.noteNative(2699,meta(3,undefined));
+assert.equal(nativeMeter.values(2699).presentationFps,null);
+assert.equal(nativeMeter.nativeBreaks,3);
+assert.equal(nativeMeter.nativeCompared,3);
+const stallMeter=new CaptureMeter();
+for(const t of [0,1900]){
+  stallMeter.observe(t);stallMeter.complete(t,2);stallMeter.noteNative(t,meta(1+t/100,t));
+}
+assert.equal(stallMeter.values(1900).inputFps,0);
+assert.equal(stallMeter.values(1900).analysisFps,0);
+assert.equal(stallMeter.values(1900).presentationFps,null);
+assert.equal(stallMeter.callbackGaps,18);
+const wrapMeter=new CaptureMeter();
+wrapMeter.noteNative(100,meta(4294967295,100));wrapMeter.noteNative(130,meta(0,130));wrapMeter.noteNative(160,meta(1,160));
+assert.equal(wrapMeter.nativeBreaks,1);assert.equal(wrapMeter.callbackGaps,0);assert.equal(wrapMeter.values(160).presentationFps,1000/30);
+console.log('Native compositor counters, polling samples, and censored intervals stay separate PASS');
