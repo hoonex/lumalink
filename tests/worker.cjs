@@ -34,3 +34,11 @@ context.self.onmessage({data:{type:'frame',time:66,pixels:pixels.buffer}});
 assert.equal(replies[2].result.bytes,1);assert.equal(replies[2].checkpoint.total,2);
 assert.equal(replies[2].checkpoint.seen.join(','),'1,0');
 console.log('Worker restores a verified partial message before decoding the new camera stream PASS');
+
+const resumedSnapshot={version:1,tag:[1,2,3,4],total:9,data:[65,66,67,68,69,70,71,72,0],seen:[1,1,1,1,1,1,1,1,0],stamp:22032};
+context.self.onmessage({data:{type:'restore',checkpoint:resumedSnapshot}});
+context.self.onmessage({data:{type:'frame',time:130000,pixels:pixels.buffer}});
+assert.equal(replies.at(-1).checkpoint.stamp,22032,'no spurious progress from a media-clock rebase');
+context.self.onmessage({data:{type:'frame',time:197600,pixels:pixels.buffer,packets:[{tag:[1,2,3,4],total:9,offset:8,data:[73]}]}});
+assert.equal(replies.at(-1).result.message,'ABCDEFGHI','new frame epoch does not expire the restored partial early');
+console.log('Worker defers restore to the first frame media time and consumes the verified remainder PASS');

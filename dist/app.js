@@ -188,7 +188,7 @@ function scan(id,ackOnly){
  const queue=new LatestFrame();
  const focus=new FocusedOpticalReader();
  let detailContext=null;
- let local=null,selection=null,begun=false,generation=0,lastFrameWall=performance.now();
+ let local=null,selection=null,begun=false,generation=0,lastFrameWall=performance.now(),restoreNext=!ackOnly;
  let glow=new GlowTracker(null),dualTracker=new DualTracker(),weakFinder=new WeakLightFinder(),glowReading=null;
  const pendingPackets=[];
  readyTimer=setTimeout(()=>{if(!begun&&id===serial)useLocal()},2000);
@@ -196,11 +196,11 @@ function scan(id,ackOnly){
    decoderWorker?.terminate();decoderWorker=null;queue.discard();
    local=new OpticalTracker();
    if(selection)local.select(selection.x,selection.y);
-   const saved=begun&&!ackOnly?resumeMemory.get(performance.now()):null;if(saved)local.screen.restore(saved,v.currentTime*1000);
+   restoreNext=!ackOnly;
    begin();
  }
  try{
-   decoderWorker=new Worker('decoder-worker.js?v=range-2');
+   decoderWorker=new Worker('decoder-worker.js?v=resume-2');
    decoderWorker.onerror=event=>{event.preventDefault();if(id===serial)useLocal()};
    decoderWorker.onmessage=event=>{
      if(id!==serial)return;
@@ -217,8 +217,15 @@ function scan(id,ackOnly){
    meter.workerDrops=queue.replaced;
    if(!ackOnly&&attemptLog){attemptLog.skipped=meter.skipped;attemptLog.callbackGaps=meter.callbackGaps;attemptLog.workerDrops=meter.workerDrops;}
  }
+ function takeResume(){
+   if(!restoreNext)return null;
+   restoreNext=false;
+   return resumeMemory.get(performance.now());
+ }
  function dispatch(item){
    const {media,pixels,reading}=item,packets=pendingPackets.splice(0);
+   const saved=takeResume();
+   if(saved)decoderWorker.postMessage({type:'restore',checkpoint:saved});
    dispatchWait=Math.max(0,performance.now()-item.wall);
    decoderWorker.postMessage({type:'frame',time:media,pixels:pixels.buffer,packets,reading,generation},[pixels.buffer]);
  }
@@ -328,6 +335,8 @@ function scan(id,ackOnly){
        const active=queue.offer({wall:preparedAt,media,pixels,reading:glowReading});
        if(active)dispatch(active);
      }else{
+         const saved=takeResume();
+         if(saved)local.screen.restore(saved,media);
          const packets=pendingPackets.splice(0);
          const start=performance.now(),gray=new Uint8Array(WIDTH*HEIGHT);
          for(let i=0;i<gray.length;i++)gray[i]=(pixels[i*4]+2*pixels[i*4+1]+pixels[i*4+2])/4;
@@ -350,8 +359,6 @@ function scan(id,ackOnly){
  }
  function begin(){
    if(begun||id!==serial)return;
-   const saved=!ackOnly?resumeMemory.get(performance.now()):null;
-   if(saved){if(decoderWorker)decoderWorker.postMessage({type:'restore',checkpoint:saved});else local.screen.restore(saved,0)}
    clearTimeout(readyTimer);readyTimer=null;begun=true;phase=ackOnly?'ackListen':'listen';status=ackOnly?20:14;render();
    if(v.requestVideoFrameCallback)videoFrame=v.requestVideoFrameCallback(nativeTick);
    frame=requestAnimationFrame(pollTick);

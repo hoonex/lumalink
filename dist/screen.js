@@ -292,14 +292,14 @@ class ScreenTracker {
     for(const candidate of this.assemblies.values())
       if(!a||candidate.bytes>a.bytes)a=candidate;
     if(!a)return null;
-    return {version:1,tag:a.tag.slice(),total:a.total,data:Array.from(a.data),seen:Array.from(a.seen),stamp:a.last,repairedBytes:a.repairedBytes||0};
+    return {version:1,tag:a.tag.slice(),total:a.total,data:Array.from(a.data),seen:Array.from(a.seen),stamp:a.progressStamp,repairedBytes:a.repairedBytes||0};
   }
   restore(saved,now=0){
     const byte=value=>Number.isInteger(value)&&value>=0&&value<=255;
     if(!saved||saved.version!==1||!Number.isInteger(saved.total)||saved.total<1||saved.total>LIMIT||!Array.isArray(saved.tag)||saved.tag.length!==4||!saved.tag.every(byte)||!Array.isArray(saved.data)||saved.data.length!==saved.total||!saved.data.every(byte)||!Array.isArray(saved.seen)||saved.seen.length!==saved.total||!saved.seen.every(value=>value===0||value===1))return false;
     const count=saved.seen.reduce((sum,value)=>sum+value,0);
     if(!count||count===saved.total)return false;
-    this.assembly={key:saved.tag.join('.'),tag:saved.tag.slice(),total:saved.total,data:Uint8Array.from(saved.data),seen:Uint8Array.from(saved.seen),last:now,bytes:count,repairedBytes:Number.isInteger(saved.repairedBytes)&&saved.repairedBytes>=0&&saved.repairedBytes<=32?saved.repairedBytes:0};
+    this.assembly={key:saved.tag.join('.'),tag:saved.tag.slice(),total:saved.total,data:Uint8Array.from(saved.data),seen:Uint8Array.from(saved.seen),last:now,progressStamp:Number.isFinite(saved.stamp)?saved.stamp:now,bytes:count,repairedBytes:Number.isInteger(saved.repairedBytes)&&saved.repairedBytes>=0&&saved.repairedBytes<=32?saved.repairedBytes:0};
     this.assemblies.clear();
     this.assemblies.set(saved.tag.join('.')+':'+saved.total,this.assembly);
     return true;
@@ -479,7 +479,7 @@ class ScreenTracker {
     const multi=packet.data.length!==packet.total;
     let a=this.assemblies.get(id);
     if(!a){
-      a={key,total:packet.total,data:new Uint8Array(packet.total),seen:new Uint8Array(packet.total),bytes:0,last:now,tag:packet.tag.slice(),repairedBytes:0};
+      a={key,total:packet.total,data:new Uint8Array(packet.total),seen:new Uint8Array(packet.total),bytes:0,last:now,progressStamp:now,tag:packet.tag.slice(),repairedBytes:0};
       // A self-contained message needs no retained slot and cannot evict
       // an unrelated partial. A fourth partial replaces the weakest one.
       if(multi){
@@ -507,7 +507,7 @@ class ScreenTracker {
       if(!a.seen[index]){a.data[index]=packet.data[i];a.seen[index]=1;a.bytes++}
     }
     if(a.bytes>prior){
-      a.last=now;
+      a.last=now;a.progressStamp=now;
       a.repairedBytes+=packet.erasureBytes||0;
       if(multi)this.assembly=a;
     }

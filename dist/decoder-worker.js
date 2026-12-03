@@ -1,5 +1,6 @@
-importScripts('codec.js?v=mono-1','tracker.js?v=mono-1','fec.js?v=mono-1','screen.js?v=range-2','calibration.js?v=sync-2');
+importScripts('codec.js?v=mono-1','tracker.js?v=mono-1','fec.js?v=mono-1','screen.js?v=resume-2','calibration.js?v=sync-2');
 const receiver = new OpticalTracker();
+let pendingRestore=null;
 self.postMessage({type:'ready'});
 self.onmessage = event => {
   const request = event.data;
@@ -11,10 +12,14 @@ self.onmessage = event => {
     receiver.clearSelection();
     return;
   }
-  if(request.type==='restore'){receiver.screen.restore(request.checkpoint,0);return}
+  if(request.type==='restore'){pendingRestore=request.checkpoint;return}
   if (request.type !== 'frame') return;
   try {
     const start = performance.now();
+    if(pendingRestore){
+      receiver.screen.restore(pendingRestore,request.time);
+      pendingRestore=null;
+    }
     const rgba = new Uint8ClampedArray(request.pixels);
     const gray = new Uint8Array(WIDTH * HEIGHT);
     for (let index = 0; index < gray.length; index++) {

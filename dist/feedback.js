@@ -52,7 +52,7 @@ class ReceiveMemory {
   constructor(ttl=180000){this.ttl=ttl;this.record=null}
   save(checkpoint,now){
     if(!checkpoint)return false;
-    const key=checkpoint.tag.join('.')+':'+checkpoint.total+':'+checkpoint.stamp;
+    const key=checkpoint.tag.join('.')+':'+checkpoint.total+':'+checkpoint.stamp+':'+checkpoint.seen.join('');
     if(this.record?.key===key)return false;
     this.record={key,checkpoint:JSON.parse(JSON.stringify(checkpoint)),expires:now+this.ttl};
     return true;

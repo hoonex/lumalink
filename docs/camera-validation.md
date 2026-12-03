@@ -104,3 +104,9 @@ During screen transmission the existing status changes once to “First pass sen
 - You can cancel receipt listening while the camera opens or returns a permission error, then retry without resending. Cancellation preserves the existing send tag; stale streams and wake locks are still released. Focus moves from the receipt action to Stop and back for keyboard interaction. Foreground permission errors and ended tracks show distinct headings.
 - Copied receiver diagnostics now calculate raw timestamp intervals only between adjacent accepted samples from the same source: native metadata, callback fallback to currentTime, or polling. Zero, rewind, long-gap and source-change observations are reported separately; neither these counters nor the reported FPS measure sensor drops. The frame selection and decoder timestamps do not change.
 - `tests/ack-lifecycle.cjs` and `tests/frame-health.cjs` reproduce receipt cancellation, stale asynchronous cleanup and mixed timestamps without physical devices.
+
+## resume-2: check saved parts against the first frame after reopening
+
+- Loading a still-valid partial is deferred until the first actual analysis frame. Its internal expiry is rebased to the new stream clock. Checking the same saved bytes does not start a fresh pause window; newly verified byte coverage still counts as progress. A partial already expired by the first frame is not loaded. The transmitted message, waveform and packet validation are unchanged.
+- `node tests/resume-frame-age.cjs` tests expiry and just-before-expiry through the app's worker/local dispatch; `node tests/checkpoint.cjs` and `node tests/worker.cjs` test rebase and append. The combined expiry policy for unrelated concurrent messages is unchanged.
+- Synthetic delayed/rebased replay: with a large added media clock offset, exact full replay after a restart changed from 0/27 to 27/27. It is not evidence that physical phones use that clock origin or that range improved.

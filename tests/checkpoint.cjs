@@ -24,3 +24,16 @@ assert.equal(active.collect(receipt,200).message,'');
 assert.equal(active.checkpoint().seen.reduce((sum,part)=>sum+part,0),8);
 assert.equal(active.collect(packet(chunks[1]),300).message,text);
 console.log('A stray optical receipt cannot erase a verified partial message PASS');
+
+// Media clocks can be rebased on a new stream; saving the same verified
+// coverage during resume must not extend the wall-clock pause timeout.
+const retainedMemory=new api.ReceiveMemory(180000);
+assert(retainedMemory.save(saved,1000));
+const restart=new api.ScreenTracker();
+assert(restart.restore(retainedMemory.get(26000),130000));
+const same=restart.checkpoint();
+assert.equal(same.stamp,saved.stamp,'a media-epoch change is not new verification');
+assert(!retainedMemory.save(same,26000));
+assert.equal(retainedMemory.get(181000),null);
+assert.equal(restart.collect(packet(chunks[1]),197600).message,text);
+console.log('Resume preserves progress identity across media epochs and does not renew stale pause memory PASS');
