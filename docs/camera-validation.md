@@ -88,3 +88,9 @@ To test the archived footage privately, crop the receiver camera-preview viewpor
 
 - The status and camera overlay distinguish full frame, an available detail crop, a widening detail crop, a selected area and a widening selected area. An internal focus target without an available native crop is still labeled full frame. The return-to-auto button only appears when a manual area is active.
 - No camera constraint, crop geometry, transmitter or decoder was changed. This is a feedback change, not a distance gain. `node tests/reception-guide.cjs` and `node tests/capture.cjs` cover the render and unavailable-crop cases.
+
+## quiet-1: reduce visual clutter around screen transmission
+
+- During active screen transmission or screen receipts the surrounding page is neutral and static. The navigation is visually hidden without collapsing its layout; the animated progress strip is hidden visually and the stop control remains available. Editing and receiving keep the normal palette and navigation. Hardware torch behavior is unchanged.
+- Matched Chromium windows at 320×660 and 390×660 CSS pixels showed identical emitter coordinates and dimensions before and after, with no horizontal overflow and the same stop button size and position. A desktop check exercised standard and dual modes, the dual neutral separator/halves, and restoration on stop.
+- Screen colors, pulse durations, the dual strip and emitting area were not changed. The browser checks establish a quieter surrounding UI, not increased range or success on a camera.

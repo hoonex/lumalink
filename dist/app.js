@@ -123,7 +123,7 @@ function paintStage(){
  setText('status',title);setText('hint',hint);$('hint').hidden=!hint;
  if(animateStage){
    paintStage.motion?.cancel();
-   if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   if($('lamp').hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
      paintStage.motion=$('status').animate?.([
        {transform:'translateY(4px)',opacity:.68},{transform:'translateY(0)',opacity:1}
      ],{duration:180,easing:'cubic-bezier(.22,.8,.3,1)'});

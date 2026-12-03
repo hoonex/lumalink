@@ -156,3 +156,35 @@ body:is([data-state=reading],[data-phase=received],[data-phase=confirmed]) h1 { 
 #attemptTools button { min-height: 44px }
 #attemptNote { font-size: .84rem; margin-block: 6px 0 }
 #attemptText { width: 100%; min-height: 8em; margin-top: 8px }
+
+/* Keep screen transmission optically quiet without touching lamp geometry,
+   brightness, dual-zone colors, or cadence. Invisible chrome retains its
+   layout space so the emitter stays at the same coordinates. */
+body:has(#lamp:not([hidden])) {
+  background: #181818;
+  color: #ededed;
+  --bg: #181818;
+  --muted: #adadad;
+  --accent: #d6d6d6;
+  --ink: #151515;
+}
+body:has(#lamp:not([hidden])) header,
+body:has(#lamp:not([hidden])) nav { visibility: hidden }
+body:has(#lamp:not([hidden])) :is(.stage, #result, #sendSettings) { color: #ededed }
+body:has(#lamp:not([hidden])) :is(.stage #hint, #result, #sendSettings) { display: none }
+body:has(#lamp:not([hidden])) :is(#transferMeta, #transferProgress):not([hidden]) {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+body:has(#lamp:not([hidden])) .dock button {
+  background: #323232;
+  color: #f4f4f4;
+  transition: none;
+  transform: none;
+}
+@media (hover:hover) {
+  body:has(#lamp:not([hidden])) .dock button:hover:not(:disabled) { background: #3a3a3a }
+}
