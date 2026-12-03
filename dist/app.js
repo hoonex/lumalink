@@ -84,7 +84,7 @@ function localizeVision(){
  const labels={wide:['전체 화면 탐색','Full frame search'],tracking:['빛 주변 정밀 추적','Detailed light tracking'],widening:['범위를 넓혀 다시 찾는 중','Widening the search'],manual:['선택한 빛 추적','Tracking selection']};
  setText('signal',labels[focusPhase]?.[lang==='ko'?0:1]||labels.wide[lang==='ko'?0:1]);
  $('autoArea').disabled=!receiveRegion;
- $('aim').hidden=!!receiveRegion||['reading','checking'].includes(receiveReading?.state);
+ $('aim').hidden=phase!=='listen'||captureStalled||!!receiveRegion||receiveReading?.state!=='searching';
  $('retryCount').textContent=lang==='ko'?'손상된 조각 '+(receiveReading?.failures||0)+'회':'Invalid packets '+(receiveReading?.failures||0);
 }
 function paintStage(){
@@ -92,8 +92,15 @@ function paintStage(){
  if(['listen','ackListen'].includes(phase)){
    const reading=receiveReading||{state:'searching',packetBytes:0,packetTotal:0,verified:0,total:0,failures:0};
    const text=receptionText(reading,lang);title=text.title;hint=text.hint;meta=text.meta;state=reading.state;
-   if(ackOnlyView&&reading.state==='searching'){title=lang==='ko'?'확인 신호를 기다리는 중':'Waiting for a receipt';hint=txt(20)}
-   showProgress=!ackOnlyView&&reading.total>0&&reading.verified>0;max=reading.total||1;value=reading.verified;
+   if(phase==='ackListen'){
+     const ack=receiptText(reading,lang,performance.now()<ackWarningUntil);
+     title=ack.title;hint=ack.hint;meta='';state='receipt';
+   }else{showProgress=reading.total>0&&reading.verified>0;max=reading.total||1;value=reading.verified}
+   if(captureStalled){
+     title=lang==='ko'?'새 카메라 프레임이 없어요.':'No fresh camera frames';
+     hint=lang==='ko'?'계속되면 카메라를 다시 켜 주세요.':'Restart the camera if this continues.';
+     state='stalled';
+   }
  }else if(phase==='idle'&&status===null){
    title=lang==='ko'?(receive?'카메라로 받기':'빛으로 보내기'):(receive?'Receive with camera':'Send with light');hint=receive?txt(39):txt(33);
    if(!receive&&bytes().length>LIMIT){title=lang==='ko'?'메시지를 줄여주세요.':'Shorten the message';hint=txt(29);state='error'}
@@ -104,7 +111,7 @@ function paintStage(){
    title=lang==='ko'?'수신 일시정지':'Reception paused';
    const saved=resumeMemory.get(performance.now());
    if(attemptLog?.last?.outcome==='camera disconnected'){title=lang==='ko'?'카메라 연결이 끊겼어요.':'Camera disconnected';}
-   hint=lang==='ko'?(saved?'확인된 부분은 유지돼요.':'카메라를 다시 켜서 수신하세요.'):(saved?'Verified parts are kept.':'Start the camera to receive again.');
+   hint=lang==='ko'?(saved?'확인된 부분을 유지하려면 이어받기를 눌러 주세요.':'다시 받기를 눌러 카메라를 켜 주세요.'):(saved?'Choose Resume to keep verified parts.':'Choose Receive again to start the camera.');
    if(saved){value=saved.seen.reduce((sum,part)=>sum+part,0);max=saved.total;showProgress=true;meta=(lang==='ko'?'확인됨 ':'Verified ')+value+' / '+max+' B'}
  }else if(phase==='sent'){title=lang==='ko'?'확인 신호 대기':'Ready for a receipt';hint=txt(20)}
  else if(phase==='opening'){hint=lang==='ko'?'처음이라면 카메라 접근을 허용해 주세요.':'Allow camera access if prompted.'}
@@ -129,7 +136,7 @@ function paintStage(){
 }
 
 let completedPass=false;
-let decoderWorker=null,maskVisible=false,statsTimer=null,readyTimer=null,receiveReading=null,receiveRegion=null,focusPhase='wide',txProgress=null,ackOnlyView=false;
+let decoderWorker=null,maskVisible=false,statsTimer=null,readyTimer=null,receiveReading=null,receiveRegion=null,focusPhase='wide',txProgress=null,captureStalled=false,ackWarningUntil=0;
 let wakeLock=null,resumeTimer=null,activeKind=null,attemptLog=null;
 const resumeMemory=new ReceiveMemory();
 let savedFacing=null,openedFacing=null,cameraOpened=false;
@@ -138,7 +145,7 @@ function clearResume(){resumeMemory.clear();clearTimeout(resumeTimer);resumeTime
 function remember(checkpoint){if(resumeMemory.save(checkpoint,performance.now())){clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(phase==='paused')render()},resumeMemory.ttl+10)}}
 function pauseReceive(outcome='stopped'){attemptLog?.finish(performance.now(),outcome);stop();phase='paused';status=null;render()}
 
-function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;focusPhase='wide';txProgress=null;$('copyNote').textContent=''}
+function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;focusPhase='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
 function idle(){stop();phase='idle';status=null;render()}
 function switchMode(r){if(receive===r)return;receive=r;$('sendOptions').open=false;packet=null;receipt=null;clearResume();idle()}
 async function setCameraRate(track) {
@@ -167,12 +174,10 @@ function scan(id,ackOnly){
  if(frameHealth){attemptLog.frameHealth=frameHealth;attemptLog.captureMeter=meter;}
  let dispatchWait=0;
  const view=new AnalysisView($('mark'),$('trace')),feedback=new ReceptionFeedback();
- ackOnlyView=ackOnly;
  const queue=new LatestFrame();
  const focus=new FocusedOpticalReader();
  let detailContext=null;
  let local=null,selection=null,begun=false,generation=0,lastFrameWall=performance.now();
- $('captureNotice').hidden=true;
  let glow=new GlowTracker(null),dualTracker=new DualTracker(),weakFinder=new WeakLightFinder(),glowReading=null;
  const pendingPackets=[];
  readyTimer=setTimeout(()=>{if(!begun&&id===serial)useLocal()},2000);
@@ -250,9 +255,13 @@ function scan(id,ackOnly){
    $('swatch').style.background=rgb?'rgb('+rgb.map(Math.round).join(',')+')':'#303047';
    $('observed').textContent=rgb?'RGB '+rgb.map(Math.round).join(' / '):'—';
    if(f.message!==undefined){
-     if(ackOnly&&f.message===''&&f.receipt?.every((b,i)=>b===packet.tag[i])){stop();phase='confirmed';status=21;render();return}
-     if(!ackOnly&&f.message!==''){attemptLog?.mark('verified',now);attemptLog?.finish(now,'verified');clearResume();stop();receivedRepairs=f.repairedBytes||0;message=f.message;receipt=f.receipt;phase='received';status=17;render();$('received').focus();return}
-     status=ackOnly?35:14;progress='';render();
+     if(ackOnly){
+       const result=receiptStatus(f,packet?.tag);
+       if(result==='confirmed'){stop();phase='confirmed';status=21;render();return}
+       if(result==='different')ackWarningUntil=now+1400;
+     }else if(f.message!==''){
+       attemptLog?.mark('verified',now);attemptLog?.finish(now,'verified');clearResume();stop();receivedRepairs=f.repairedBytes||0;message=f.message;receipt=f.receipt;phase='received';status=17;render();$('received').focus();return
+     }
    }else if(f.locked){
      const next=f.screen?(f.bytes+' B'+(f.total?'/'+f.total+' B':'')+' · '+(lang==='ko'?'조각 읽는 중 ':'Reading chunk ')+(f.packetBytes||0)+' B'):f.bytes+' B';
      if(progress!==next){progress=next;status=ackOnly?34:16;render()}
@@ -264,9 +273,10 @@ function scan(id,ackOnly){
  function updateStats(){
    if(id!==serial)return;
    const now=performance.now(),stats=meter.values(now),settings=stream?.getVideoTracks()[0]?.getSettings?.()||{};
-   const notice=$('captureNotice');
-   notice.hidden=document.hidden||!cameraFramesStalled(now,lastFrameWall);
-   if(!notice.hidden)setText('captureNotice',lang==='ko'?'새 카메라 프레임을 수집하지 못했어요. 계속되면 카메라를 다시 켜세요.':'The receiver has not sampled a fresh camera frame. Restart the camera if this continues.');
+   const stalled=!document.hidden&&cameraFramesStalled(now,lastFrameWall);
+   const expired=ackWarningUntil>0&&now>=ackWarningUntil;
+   if(expired)ackWarningUntil=0;
+   if(stalled!==captureStalled||expired){captureStalled=stalled;localizeVision();paintStage();}
    const configured=settings.frameRate?Math.round(settings.frameRate):'—';
    if(!ackOnly&&attemptLog)attemptLog.configured=settings.frameRate?Math.round(settings.frameRate):null;
    $('fpsBrief').textContent=stats.analysisFps.toFixed(0)+' fps';
@@ -282,6 +292,7 @@ function scan(id,ackOnly){
    const sample=v.readyState>=2?clock.sample(v,metadata,performance.now()):null;
    if(sample){
      const media=sample.media;lastFrameWall=performance.now();meter.observe(lastFrameWall);
+     if(captureStalled){captureStalled=false;localizeVision();paintStage();}
      if(!ackOnly&&attemptLog)attemptLog.frames++;
      frameHealth?.observe(sample.rawMedia,metadata?'native':'poll');
      g.drawImage(v,0,0,WIDTH,HEIGHT);
@@ -341,7 +352,7 @@ async function holdScreen(id){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function start(kind){
- stop();activeKind=kind;ackOnlyView=kind==='ack';$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',display=source!=='torch',listening=kind==='receive'||kind==='ack';
+ stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',display=source!=='torch',listening=kind==='receive'||kind==='ack';
  if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;}
  if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false}
  phase='opening';status=listening||!display?23:18;render();

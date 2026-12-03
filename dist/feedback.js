@@ -15,19 +15,37 @@ class ReceptionFeedback {
 function receptionText(reading,lang){
   const ko=lang==='ko';
   const labels={
-    searching:ko?['점멸을 찾는 중','상대 기기의 빛을 카메라에 비추세요.']:['Looking for pulses','Point the camera at the other device’s light.'],
-    clocked:ko?['점멸 주기 확인','메시지 시작 신호를 기다리고 있어요.']:['Pulse timing acquired','Waiting for the message header.'],
-    aligning:ko?['신호 맞추는 중','색과 점멸 순서를 확인하고 있어요.']:['Matching the signal','Checking its colors and pulse sequence.'],
-    waiting:ko?['다음 조각을 기다리는 중','확인된 부분을 유지하고 있어요.']:['Waiting for the next part','Verified parts are kept.'],
+    searching:ko?['점멸을 찾는 중','카메라 화면 안에 점멸하는 부분을 맞춰 주세요.']:['Looking for pulses','Bring the flashing area into the camera view.'],
+    clocked:ko?['점멸 간격 확인됨','송신을 켜 둔 채 다음 반복을 기다려 주세요.']:['Pulse timing acquired','Leave the sender running for the next repeat.'],
+    aligning:ko?['빛 변화 감지','받는 기기를 잠시 가만히 잡아 주세요.']:['Light changes detected','Hold the receiving device steady for a moment.'],
+    waiting:ko?['다음 조각을 기다리는 중','송신을 켜 둔 채 기다려 주세요.']:['Waiting for the next part','Leave the sender running.'],
     reading:ko?['메시지 읽는 중',(reading.verified?'다음 조각을 읽고 있어요. 빛이 보이게 유지하세요.':'아직 확인된 메시지는 없어요. 빛이 보이게 유지하세요.')]:['Reading the message',reading.verified?'Reading the next part. Keep the light in view.':'Not yet verified. Keep the light in view.'],
     checking:ko?['메시지 검증 중','오류 검사나 복구가 끝나면 메시지가 표시돼요.']:['Checking the message','The message appears after validation or repair.'],
-    reacquiring:ko?['빛을 다시 찾는 중','같은 광원을 다시 추적하고 있어요.']:['Finding the light again','Reacquiring the same source.'],
-    retry:ko?['신호를 다시 맞추는 중','확인된 부분은 유지하고 이어받아요.']:['Matching the signal again','Verified parts are kept for the next pass.']
+    reacquiring:ko?['빛을 다시 찾는 중','점멸하는 부분을 다시 카메라 화면 안에 맞춰 주세요.']:['Finding the light again','Bring the flashing area back into the camera view.'],
+    retry:ko?['조각을 확인하지 못했어요','송신을 켜 둔 채 다음 반복을 기다려 주세요.']:['Couldn’t verify this part','Leave the sender running for the next repeat.']
   };
   const [title,hint]=labels[reading.state]||labels.searching;
   const parts=[];
   if(reading.verified)parts.push(ko?'확인됨 '+reading.verified+(reading.total?' / '+reading.total:'')+' B':'Verified '+reading.verified+(reading.total?' / '+reading.total:'')+' B');
   return {title,hint,meta:parts.join(' · ')};
+}
+
+// A validated data packet is not a delivery receipt, and a receipt
+// must match the full tag rather than just a prefix.
+function receiptStatus(frame,tag){
+  const received=frame.receipt;
+  if(frame.message!==''||!tag?.length||received?.length!==tag.length||
+     !Array.isArray(received)&&!(received instanceof Uint8Array))return 'ignored';
+  for(let i=0;i<tag.length;i++)if(!Number.isInteger(received[i])||received[i]<0||received[i]>255)return 'ignored';
+  for(let i=0;i<tag.length;i++)if(received[i]!==tag[i])return 'different';
+  return 'confirmed';
+}
+function receiptText(reading,lang,mismatch){
+  const ko=lang==='ko';
+  if(mismatch)return {title:ko?'다른 메시지의 확인 신호예요.':'Receipt belongs to a different message.',hint:ko?'상대 기기에서 이 메시지의 확인 신호를 다시 보내 주세요.':'Ask the other device to send the receipt for this message.'};
+  const readingSignal=['reading','checking','clocked'].includes(reading.state);
+  return {title:readingSignal?(ko?'확인 신호 읽는 중':'Reading a receipt'):(ko?'확인 신호를 기다리는 중':'Waiting for a receipt'),
+    hint:ko?'상대 화면의 확인 신호를 카메라에 비추세요.':'Point the camera at the other device’s flashing receipt.'};
 }
 
 class ReceiveMemory {
