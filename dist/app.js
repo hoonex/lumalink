@@ -104,6 +104,7 @@ function paintStage(){
    title=lang==='ko'?(receive?'카메라로 받기':'빛으로 보내기'):(receive?'Receive with camera':'Send with light');hint=receive?txt(39):txt(33);
    if(!receive&&bytes().length>LIMIT){title=lang==='ko'?'메시지를 줄여주세요.':'Shorten the message';hint=txt(29);state='error'}
  }else if(phase==='sending'||phase==='replying'){
+   if(phase==='sending'&&completedPass&&!$('lamp').hidden)title=lang==='ko'?'첫 회 보냄 · 반복 중':'First pass sent · repeating';
    hint=lang==='ko'?'상대가 받을 수 있도록 반복해서 보내요.':'Repeats so the other device can receive it.';
    if(txProgress){showProgress=true;max=txProgress.count;value=txProgress.sent;meta=lang==='ko'?txProgress.pass+'회 · '+Math.round(100*value/max)+'%':'Pass '+txProgress.pass+' · '+Math.round(100*value/max)+'%';if(txProgress.previousSeconds)meta+=(lang==='ko'?' · 직전 ':' · last ')+txProgress.previousSeconds+(lang==='ko'?'초':' s')}
  }else if(phase==='paused'){

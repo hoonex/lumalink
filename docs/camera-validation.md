@@ -94,3 +94,7 @@ To test the archived footage privately, crop the receiver camera-preview viewpor
 - During active screen transmission or screen receipts the surrounding page is neutral and static. The navigation is visually hidden without collapsing its layout; the animated progress strip is hidden visually and the stop control remains available. Editing and receiving keep the normal palette and navigation. Hardware torch behavior is unchanged.
 - Matched Chromium windows at 320×660 and 390×660 CSS pixels showed identical emitter coordinates and dimensions before and after, with no horizontal overflow and the same stop button size and position. A desktop check exercised standard and dual modes, the dual neutral separator/halves, and restoration on stop.
 - Screen colors, pulse durations, the dual strip and emitting area were not changed. The browser checks establish a quieter surrounding UI, not increased range or success on a camera.
+
+## quiet-2: static first-pass cue
+
+During screen transmission the existing status changes once to “First pass sent · repeating” after the last pulse of the first complete pass is turned off. The cue means the sender finished emitting that pass, not that the other device received it. There is no progress animation, no change to emitter geometry, and no change to pulse or checksum code. The screen receipt and torch modes do not show this cue.

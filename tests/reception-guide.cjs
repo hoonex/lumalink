@@ -9,12 +9,13 @@ const nodes=new Map(),$=id=>{
  return nodes.get(id)
 };
 const document={body:{dataset:{}}},window={matchMedia:()=>({matches:true})};
-let receive=true,phase='listen',status=null,progress='',receiveRegion=null,receiveScope='wide',receiveReading,captureStalled=false,ackWarningUntil=0,lang,attemptLog,current;
+let receive=true,phase='listen',status=null,progress='',completedPass=false,txProgress=null,receiveRegion=null,receiveScope='wide',receiveReading,captureStalled=false,ackWarningUntil=0,lang,attemptLog,current;
 const performance={now:()=>current.now};
 const txt=i=>words[lang][i],bytes=()=>({length:0}),LIMIT=64,setText=(id,text)=>$(id).textContent=text;
 const resumeMemory={get:()=>current.saved};
 function view(overrides){
  current={now:100,...overrides};({phase='listen',reading:receiveReading,lang='ko',stalled:captureStalled=false,ackUntil:ackWarningUntil=0,region:receiveRegion=null}=current);
+ completedPass=!!current.complete;txProgress=current.tx||null;status=current.status??null;$('lamp').hidden=!current.display;
  receiveScope=analysisScope({region:receiveRegion,focus:current.detail,focusPhase:current.mode});
  localizeVision();paintStage();
  return {title:$('status').textContent,hint:$('hint').textContent,meta:$('transferMeta').textContent,progress:!$('transferProgress').hidden,aim:!$('aim').hidden,auto:!$('autoArea').disabled&&!$('autoArea').hidden,scope:$('signal').textContent,state:document.body.dataset.state};
@@ -55,4 +56,11 @@ assert.equal(view({detail,mode:'widening',lang:'en'}).scope,'Widening detail sea
 assert.equal(view({detail,mode:'tracking',region:{x:.5,y:.5,radius:.22}}).scope,'선택한 주변 분석');
 assert.equal(view({region:{x:.5,y:.5,radius:.31}}).scope,'선택 영역을 넓혀 다시 탐색');
 assert.equal(view({detail,mode:'tracking'}).auto,false,'automatic detail must not look manually pinned');
+assert.equal(view({phase:'sending',display:true,status:18}).title,'전송 중');
+assert.equal(view({phase:'sending',display:true,status:18,complete:true,tx:{sent:10,count:10,pass:1}}).title,'첫 회 보냄 · 반복 중');
+assert.equal(view({phase:'sending',display:true,status:19,complete:true,tx:{sent:1,count:10,pass:2}}).title,'첫 회 보냄 · 반복 중');
+assert.equal(view({phase:'sending',display:true,status:18,complete:true,lang:'en'}).title,'First pass sent · repeating');
+assert.equal(view({phase:'sending',display:false,status:18,complete:true}).title,'전송 중');
+assert.equal(view({phase:'replying',display:true,status:22,complete:true}).title,'확인 신호 전송 중');
+assert.equal(view({phase:'confirmed',status:21,complete:true}).title,'수신을 확인했어요.');
 console.log('PASS: receipt tag identity, receipt-only rendering, stall recovery and verified message progress');
