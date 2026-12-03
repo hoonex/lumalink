@@ -25,7 +25,7 @@ class CaptureClock {
     const last=this.last;
     const media=last&&raw<=last.media?last.media+Math.max(1,now-last.wall):raw;
     this.key=key;this.last={media,wall:now,native:!!metadata};
-    return {media,rawMedia:raw,presented:counted?quality.totalVideoFrames:metadata?.presentedFrames};
+    return {media,rawMedia:raw,rawSource:metadata?(metadata.mediaTime==null?'fallback':'metadata'):'poll',presented:counted?quality.totalVideoFrames:metadata?.presentedFrames};
   }
 }
 
@@ -105,20 +105,52 @@ class CaptureMeter {
     return {inputFps, presentationFps, analysisFps, skipped:this.skipped, processingMs:this.processingMs};
   }
 }
+// Only compare adjacent accepted timestamps from the same browser source.
+class TimestampEvidence {
+  constructor(limit){
+    this.limit=limit;this.last=null;this.source=null;this.gaps=[];
+    this.metadata=0;this.poll=0;this.fallback=0;this.zero=0;this.invalid=0;
+    this.repeated=0;this.backward=0;this.zeroReset=0;this.switches=0;this.over2s=0;
+  }
+  observe(raw,source){
+    if(source!=='metadata'&&source!=='poll'&&source!=='fallback'){
+      this.invalid++;this.last=null;this.source=null;return;
+    }
+    if(this.source!==null&&source!==this.source){this.switches++;this.last=null}
+    this.source=source;this[source]++;
+    if(!Number.isFinite(raw)||raw<0){this.invalid++;this.last=null;return}
+    if(raw===0){this.zero++;if(this.last!==null)this.zeroReset++;this.last=null;return}
+    if(this.last!==null){
+      const gap=raw-this.last;
+      if(gap<=0){if(gap===0)this.repeated++;else this.backward++;this.last=null;return}
+      if(gap>2000)this.over2s++;
+      else{this.gaps.push(gap);if(this.gaps.length>this.limit)this.gaps.shift()}
+    }
+    this.last=raw;
+  }
+  summary(){
+    const ordered=this.gaps.slice().sort((a,b)=>a-b),q=p=>ordered.length?Math.round(ordered[Math.ceil(ordered.length*p)-1]):null;
+    const {metadata,poll,fallback,zero,invalid,repeated,backward,zeroReset,switches,over2s}=this;
+    return {metadata,poll,fallback,zero,invalid,repeated,backward,zeroReset,switches,over2s,
+      intervals:ordered.length,mediaGapP50:q(.5),mediaGapP95:q(.95),mediaGapMax:q(1)};
+  }
+}
 // Bounded report-only measurements. These are browser observations, not
 // measurements of frames emitted by the phone sensor.
 class FrameHealth {
-  constructor(limit=256){
+  constructor(limit=256,bySource=false){
     this.limit=Number.isInteger(limit)?Math.max(1,Math.min(limit,1024)):256;
     this.frames=0;this.native=0;this.poll=0;this.previous=null;this.invalidClock=0;this.longGaps=0;
     this.gaps=[];this.processing=[];this.queue=[];this.preprocess=[];
+    this.timestampEvidence=bySource?new TimestampEvidence(this.limit):null;
   }
   push(values,value){
     if(!Number.isFinite(value)||value<0)return;
     values.push(value);
     if(values.length>this.limit)values.shift();
   }
-  observe(media,source='native'){
+  observe(media,source='native',rawSource){
+    if(this.timestampEvidence){this.timestampEvidence.observe(media,rawSource);return}
     if(!Number.isFinite(media)||media<0||this.previous!==null&&media<=this.previous){
       this.invalidClock++;return;
     }

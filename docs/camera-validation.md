@@ -98,3 +98,9 @@ To test the archived footage privately, crop the receiver camera-preview viewpor
 ## quiet-2: static first-pass cue
 
 During screen transmission the existing status changes once to “First pass sent · repeating” after the last pulse of the first complete pass is turned off. The cue means the sender finished emitting that pass, not that the other device received it. There is no progress animation, no change to emitter geometry, and no change to pulse or checksum code. The screen receipt and torch modes do not show this cue.
+
+## receipt-2: keep the sent message when receipt camera setup is canceled
+
+- You can cancel receipt listening while the camera opens or returns a permission error, then retry without resending. Cancellation preserves the existing send tag; stale streams and wake locks are still released. Focus moves from the receipt action to Stop and back for keyboard interaction. Foreground permission errors and ended tracks show distinct headings.
+- Copied receiver diagnostics now calculate raw timestamp intervals only between adjacent accepted samples from the same source: native metadata, callback fallback to currentTime, or polling. Zero, rewind, long-gap and source-change observations are reported separately; neither these counters nor the reported FPS measure sensor drops. The frame selection and decoder timestamps do not change.
+- `tests/ack-lifecycle.cjs` and `tests/frame-health.cjs` reproduce receipt cancellation, stale asynchronous cleanup and mixed timestamps without physical devices.

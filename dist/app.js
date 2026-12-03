@@ -113,7 +113,12 @@ function paintStage(){
    if(attemptLog?.last?.outcome==='camera disconnected'){title=lang==='ko'?'카메라 연결이 끊겼어요.':'Camera disconnected';}
    hint=lang==='ko'?(saved?'확인된 부분을 유지하려면 이어받기를 눌러 주세요.':'다시 받기를 눌러 카메라를 켜 주세요.'):(saved?'Choose Resume to keep verified parts.':'Choose Receive again to start the camera.');
    if(saved){value=saved.seen.reduce((sum,part)=>sum+part,0);max=saved.total;showProgress=true;meta=(lang==='ko'?'확인됨 ':'Verified ')+value+' / '+max+' B'}
- }else if(phase==='sent'){title=lang==='ko'?'확인 신호 대기':'Ready for a receipt';hint=txt(20)}
+ }else if(phase==='sent'){
+   if(status===24||status===25||status===41){
+     title=status===41?(lang==='ko'?'카메라 연결이 끊겼어요.':'Camera disconnected'):txt(status);
+     hint=lang==='ko'?'다시 시도하려면 수신 확인 받기를 눌러 주세요.':'Choose Listen for receipt to retry.';
+   }else{title=lang==='ko'?'확인 신호 대기':'Ready for a receipt';hint=txt(20)}
+ }
  else if(phase==='opening'){hint=lang==='ko'?'처음이라면 카메라 접근을 허용해 주세요.':'Allow camera access if prompted.'}
  const motionKey=JSON.stringify([state,title,receive,lang]);
  const animateStage=paintStage.motionKey && paintStage.motionKey!==motionKey;
@@ -147,6 +152,12 @@ function pauseReceive(outcome='stopped'){attemptLog?.finish(performance.now(),ou
 
 function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
 function idle(){stop();phase='idle';status=null;render()}
+const ackInFlight=()=>activeKind==='ack'&&['opening','arming','ackListen'].includes(phase);
+function finishAck(next=20){
+ const restore=!document.hidden&&document.activeElement===$('go');
+ stop();phase='sent';status=next;render();
+ if(restore)$('ack').focus({preventScroll:true});
+}
 function switchMode(r){if(receive===r)return;receive=r;$('sendOptions').open=false;packet=null;receipt=null;clearResume();idle()}
 async function setCameraRate(track) {
  const caps=track.getCapabilities?.()||{},choice=$('cameraRate').value;
@@ -170,7 +181,7 @@ function scan(id,ackOnly){
  const v=document.querySelector('video'),c=document.createElement('canvas');c.width=WIDTH;c.height=HEIGHT;
  const g=c.getContext('2d',{willReadFrequently:true}),meter=new CaptureMeter();
  const clock=new CaptureClock(performance.now());
- const frameHealth=!ackOnly&&attemptLog?new FrameHealth():null;
+ const frameHealth=!ackOnly&&attemptLog?new FrameHealth(256,true):null;
  if(frameHealth){attemptLog.frameHealth=frameHealth;attemptLog.captureMeter=meter;}
  let dispatchWait=0;
  const view=new AnalysisView($('mark'),$('trace')),feedback=new ReceptionFeedback();
@@ -295,7 +306,7 @@ function scan(id,ackOnly){
      const media=sample.media;lastFrameWall=performance.now();meter.observe(lastFrameWall);
      if(captureStalled){captureStalled=false;localizeVision();paintStage();}
      if(!ackOnly&&attemptLog)attemptLog.frames++;
-     frameHealth?.observe(sample.rawMedia,metadata?'native':'poll');
+     frameHealth?.observe(sample.rawMedia,metadata?'native':'poll',sample.rawSource);
      g.drawImage(v,0,0,WIDTH,HEIGHT);
      const pixels=g.getImageData(0,0,WIDTH,HEIGHT).data;
      const light=glow.frame(pixels,media);
@@ -353,10 +364,12 @@ async function holdScreen(id){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function start(kind){
+ const moveAckFocus=kind==='ack'&&document.activeElement===$('ack');
  stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',display=source!=='torch',listening=kind==='receive'||kind==='ack';
  if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;}
  if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false}
  phase='opening';status=listening||!display?23:18;render();
+ if(moveAckFocus&&!document.hidden)$('go').focus({preventScroll:true});
  try{
    let track;
    if(listening||!display){track=await openCamera(id,listening?preferredFacing(savedFacing,kind==='ack'):'environment',listening);if(id!==serial)return}
@@ -364,7 +377,7 @@ async function start(kind){
    track.addEventListener('ended',()=>{
      if(id!==serial)return;
      if(kind==='receive')pauseReceive('camera disconnected');
-     else{stop();phase='sent';status=25;render();}
+     else finishAck(41);
    },{once:true});
    phase='arming';status=40;render();scan(id,kind==='ack');return}
    if(track&&!track.getCapabilities?.().torch)throw Error('torch');
@@ -410,7 +423,12 @@ async function start(kind){
      }
      previousSeconds=Math.round((performance.now()-passStart)/1000);
    }
- }catch(e){if(id!==serial)return;if(kind==='receive')attemptLog?.finish(performance.now(),e.name==='NotAllowedError'?'permission denied':'camera unavailable');stop();phase=kind==='reply'?'received':kind==='ack'?'sent':'idle';status=e.message==='torch'?26:e.name==='NotAllowedError'?24:25;render()}
+ }catch(e){
+   if(id!==serial)return;
+   if(kind==='ack'){finishAck(e.name==='NotAllowedError'?24:25);return}
+   if(kind==='receive')attemptLog?.finish(performance.now(),e.name==='NotAllowedError'?'permission denied':'camera unavailable');
+   stop();phase=kind==='reply'?'received':'idle';status=e.message==='torch'?26:e.name==='NotAllowedError'?24:25;render()
+ }
 }
 for(const value of ['auto','30','60','120'])$('cameraRate').add(new Option(value==='auto'?'자동 FPS':value+' fps',value));
 $('cameraRate').onchange=()=>{const track=stream?.getVideoTracks()[0];if(track)setCameraRate(track)};
@@ -429,7 +447,8 @@ $('go').onclick=()=>{
  if(activeKind==='receive'&&['listen','opening','arming'].includes(phase)){pauseReceive();return}
  if(phase==='received'){start('receive');return}
  if(phase==='replying'){stop();phase='received';status=17;render();$('received').focus();return}
- if((phase==='sending'&&completedPass)||phase==='ackListen'){stop();phase='sent';status=20;render();return}
+ if(ackInFlight()){finishAck();return}
+ if(phase==='sending'&&completedPass){stop();phase='sent';status=20;render();return}
  if(phase!=='idle'){idle();return}
  start(receive?'receive':'send')
 };
@@ -449,4 +468,4 @@ $('copyAttempt').onclick=async()=>{
 $('test').onclick=()=>start('test');$('source').onchange=()=>{status=phase==='received'?17:null;render()};
 $('msg').oninput=()=>{status=null;render()};$('tx').onclick=()=>switchMode(false);$('rx').onclick=()=>switchMode(true);
 $('lang').onclick=()=>{lang=lang==='ko'?'en':'ko';localStorage.lumaLang=lang;$('copyNote').textContent='';render()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!['idle','received','confirmed','sent','paused'].includes(phase)){if(activeKind==='receive')pauseReceive('page hidden');else if(activeKind==='reply'){stop();phase='received';status=17;render()}else idle()}});window.addEventListener('pagehide',stop);render();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!['idle','received','confirmed','sent','paused'].includes(phase)){if(activeKind==='receive')pauseReceive('page hidden');else if(activeKind==='reply'){stop();phase='received';status=17;render()}else if(ackInFlight())finishAck();else idle()}});window.addEventListener('pagehide',stop);render();

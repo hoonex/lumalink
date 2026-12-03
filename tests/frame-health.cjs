@@ -33,3 +33,23 @@ assert.match(attempt.report('trace-1'),/Media gaps \(recent\): p50=31ms · p95=5
 assert.match(attempt.report('trace-1'),/preparation=40ms · decoder=28ms · queue=16ms/);
 assert.doesNotMatch(attempt.report('trace-1'),/payload|points|rgba/i);
 console.log('Frame health: cadence, bounded windows, staged timing and report output PASS');
+
+const bySource=new FrameHealth(256,true);
+for(const [source,ts] of [
+ ['metadata',[0,0]],['poll',[300,333,366]],['metadata',[0]],['fallback',[420,453]],['metadata',[10,43,76]]
+])for(const t of ts)bySource.observe(t,source==='poll'?'poll':'native',source);
+const trace=bySource.timestampEvidence.summary();
+assert.deepEqual(trace,{metadata:6,poll:3,fallback:2,zero:3,invalid:0,repeated:0,backward:0,zeroReset:0,switches:4,over2s:0,intervals:5,mediaGapP50:33,mediaGapP95:33,mediaGapMax:33});
+const resets=new FrameHealth(256,true);
+for(const t of [0,33,66,0,0,33,66,66,70,36,40,73,4000,4033])resets.observe(t,'native','metadata');
+const rr=resets.timestampEvidence.summary();
+assert.deepEqual([rr.zero,rr.zeroReset,rr.repeated,rr.backward,rr.over2s,rr.mediaGapP95],[3,1,1,1,1,33]);
+const unavailable=new FrameHealth(256,true);
+assert.equal(unavailable.timestampEvidence.summary().mediaGapP95,null);
+for(let i=0;i<60;i++)unavailable.observe(0,'native','metadata');
+assert.equal(unavailable.timestampEvidence.summary().zero,60);
+assert.equal(unavailable.timestampEvidence.summary().mediaGapP95,null);
+const actual=new log(0);actual.frameHealth=bySource;actual.finish(999,'stopped');
+assert.match(actual.report('receipt-2'),/native metadata=6 · polling=3 · callback using currentTime=2/);
+assert.match(actual.report('receipt-2'),/recent same-source intervals=5\): p50=33ms · p95=33ms · max=33ms/);
+console.log('Mixed frame clocks not joined; zero and rewound timestamps are not frame drops PASS');

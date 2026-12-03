@@ -75,9 +75,16 @@ class AttemptLog {
     const furthest=ordered.filter(stage=>stage in this.stages).at(-1)||'opening';
     const health=this.frameHealth;
     const h=health?.summary(),ms=value=>value==null?'n/a':value+'ms';
+    const evidence=health?.timestampEvidence?.summary();
     const timing=h?[
-      'Usable timestamps by path: callback='+h.native+' · polling='+h.poll+' · repeated/non-monotonic excluded='+health.invalidClock+' · over 2s excluded='+health.longGaps,
-      'Media gaps (recent): p50='+ms(h.mediaGapP50)+' · p95='+ms(h.mediaGapP95)+' · max='+ms(h.mediaGapMax),
+      ...(evidence?[
+        'Accepted timestamp sources: native metadata='+evidence.metadata+' · polling='+evidence.poll+' · callback using currentTime='+evidence.fallback,
+        'Timestamp boundaries (not dropped frames): zero='+evidence.zero+' · reset to zero='+evidence.zeroReset+' · repeated='+evidence.repeated+' · backward='+evidence.backward+' · invalid='+evidence.invalid+' · source switches='+evidence.switches+' · over 2s='+evidence.over2s,
+        'Media gaps (recent same-source intervals='+evidence.intervals+'): p50='+ms(evidence.mediaGapP50)+' · p95='+ms(evidence.mediaGapP95)+' · max='+ms(evidence.mediaGapMax)
+      ]:[
+        'Usable timestamps by path: callback='+h.native+' · polling='+h.poll+' · repeated/non-monotonic excluded='+health.invalidClock+' · over 2s excluded='+health.longGaps,
+        'Media gaps (recent): p50='+ms(h.mediaGapP50)+' · p95='+ms(h.mediaGapP95)+' · max='+ms(h.mediaGapMax)
+      ]),
       'Processing (recent p95): preparation='+ms(health.preparationP95())+' · decoder='+ms(h.processingP95)+' · queue='+ms(h.queueP95)
     ]:[];
     const native=this.captureMeter?['Compositor gap accounting: unobserved='+(this.captureMeter.nativeCompared?this.callbackGaps:'n/a')+', usable intervals='+this.captureMeter.nativeCompared+', censored segments='+this.captureMeter.nativeBreaks]:[];
