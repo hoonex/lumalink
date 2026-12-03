@@ -83,3 +83,8 @@ To test the archived footage privately, crop the receiver camera-preview viewpor
 - Receipt mode never displays incoming data-message byte counts or data progress. A receipt must contain the complete tag of the sent message. A different valid receipt produces a short visible warning; unrelated data is ignored.
 - When foreground sampling stalls, a single camera-frame message replaces the live guidance while preserving already verified progress. A new sample restores the usual guidance. This state does not establish a failing camera sensor. Pause and resume guide text distinguishes preserved data from a fresh attempt.
 - `node tests/reception-guide.cjs` runs the production render functions with a stub DOM in Korean and English. It covers complete and incomplete receipt tags, unrelated data, expiry of the warning, stalls, restored progress and manual area selection. Optical timing and decoding rules are unchanged; these are not two-phone tests.
+
+## view-1: show which part of the preview is analyzed
+
+- The status and camera overlay distinguish full frame, an available detail crop, a widening detail crop, a selected area and a widening selected area. An internal focus target without an available native crop is still labeled full frame. The return-to-auto button only appears when a manual area is active.
+- No camera constraint, crop geometry, transmitter or decoder was changed. This is a feedback change, not a distance gain. `node tests/reception-guide.cjs` and `node tests/capture.cjs` cover the render and unavailable-crop cases.

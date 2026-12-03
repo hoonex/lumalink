@@ -165,6 +165,24 @@ function detailCrop(point, videoWidth, videoHeight, scale=.38) {
   return {x:cap(Math.round(point.x*videoWidth-w/2),videoWidth-w),
     y:cap(Math.round(point.y*videoHeight-h/2),videoHeight-h),w,h};
 }
+// Labels describe the path that is actually available on this frame,
+// not a focus target that might be too small for native detail sampling.
+function analysisScope(debug){
+  if(debug.region)return debug.region.radius>.23?'expanded':'selected';
+  if(debug.focus&&debug.focusPhase==='widening')return 'widening';
+  if(debug.focus&&debug.focusPhase==='tracking')return 'detail';
+  return 'wide';
+}
+function analysisScopeText(scope,lang,short=false){
+  const labels={
+    wide:[['전체 화면 탐색','Full-frame search'],['전체 화면','Full frame']],
+    detail:[['전체 + 정밀 영역 분석','Full frame + detail'],['정밀 영역','Detail area']],
+    widening:[['정밀 영역을 넓혀 다시 탐색','Widening detail search'],['정밀 범위 확장','Widening detail']],
+    selected:[['선택한 주변 분석','Analyzing selected area'],['선택 영역','Selected area']],
+    expanded:[['선택 영역을 넓혀 다시 탐색','Widening selected area'],['선택 범위 확장','Widening selection']]
+  };
+  return (labels[scope]||labels.wide)[short?1:0][lang==='ko'?0:1];
+}
 class AnalysisView {
   constructor(canvas, trace) {
     this.canvas = canvas;
@@ -221,8 +239,7 @@ class AnalysisView {
       ctx.setLineDash([]);
     }
     ctx.font='14px system-ui';ctx.fillStyle='#fff';
-    const expanded=debug.region?.radius>.23;
-    const text=lang==='ko'?(expanded?'확장 탐색':debug.region?'선택 영역':'전체 분석'):(expanded?'Expanded search':debug.region?'Selected area':'Full frame');
+    const text=analysisScopeText(analysisScope(debug),lang,true);
     ctx.fillStyle='#141322b8';ctx.fillRect(box.x+7,box.y+7,ctx.measureText(text).width+16,25);
     ctx.fillStyle='#fff';ctx.fillText(text,box.x+15,box.y+25);
     const target = debug.target;

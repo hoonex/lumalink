@@ -52,7 +52,7 @@ function render(){
  renderCameraChoice();
  $('viewer').hidden=!['listen','ackListen'].includes(phase);$('vision').hidden=$('viewer').hidden;
  $('viewer').setAttribute('aria-label',lang==='ko'?'빛 위치 선택. Enter를 누르면 중앙을 선택합니다.':'Select light position. Press Enter to select the center.');
- $('autoArea').textContent=lang==='ko'?'자동으로':'Switch to auto';
+ $('autoArea').textContent=lang==='ko'?'자동 탐색으로':'Return to auto';
  $('showMask').textContent=lang==='ko'?'감지 픽셀 표시':'Show detected pixels';$('showMask').setAttribute('aria-pressed',maskVisible);
  $('diagnosticTitle').textContent=lang==='ko'?'수신 설정 · 진단':'Reception settings';
  $('cameraRate').setAttribute('aria-label',lang==='ko'?'카메라 FPS':'Camera FPS');
@@ -81,9 +81,8 @@ function renderCameraChoice(){
  }
 }
 function localizeVision(){
- const labels={wide:['전체 화면 탐색','Full frame search'],tracking:['빛 주변 정밀 추적','Detailed light tracking'],widening:['범위를 넓혀 다시 찾는 중','Widening the search'],manual:['선택한 빛 추적','Tracking selection']};
- setText('signal',labels[focusPhase]?.[lang==='ko'?0:1]||labels.wide[lang==='ko'?0:1]);
- $('autoArea').disabled=!receiveRegion;
+ setText('signal',analysisScopeText(receiveScope,lang));
+ $('autoArea').hidden=!receiveRegion;$('autoArea').disabled=!receiveRegion;
  $('aim').hidden=phase!=='listen'||captureStalled||!!receiveRegion||receiveReading?.state!=='searching';
  $('retryCount').textContent=lang==='ko'?'손상된 조각 '+(receiveReading?.failures||0)+'회':'Invalid packets '+(receiveReading?.failures||0);
 }
@@ -136,7 +135,7 @@ function paintStage(){
 }
 
 let completedPass=false;
-let decoderWorker=null,maskVisible=false,statsTimer=null,readyTimer=null,receiveReading=null,receiveRegion=null,focusPhase='wide',txProgress=null,captureStalled=false,ackWarningUntil=0;
+let decoderWorker=null,maskVisible=false,statsTimer=null,readyTimer=null,receiveReading=null,receiveRegion=null,receiveScope='wide',txProgress=null,captureStalled=false,ackWarningUntil=0;
 let wakeLock=null,resumeTimer=null,activeKind=null,attemptLog=null;
 const resumeMemory=new ReceiveMemory();
 let savedFacing=null,openedFacing=null,cameraOpened=false;
@@ -145,7 +144,7 @@ function clearResume(){resumeMemory.clear();clearTimeout(resumeTimer);resumeTime
 function remember(checkpoint){if(resumeMemory.save(checkpoint,performance.now())){clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(phase==='paused')render()},resumeMemory.ttl+10)}}
 function pauseReceive(outcome='stopped'){attemptLog?.finish(performance.now(),outcome);stop();phase='paused';status=null;render()}
 
-function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;focusPhase='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
+function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
 function idle(){stop();phase='idle';status=null;render()}
 function switchMode(r){if(receive===r)return;receive=r;$('sendOptions').open=false;packet=null;receipt=null;clearResume();idle()}
 async function setCameraRate(track) {
@@ -241,9 +240,10 @@ function scan(id,ackOnly){
      debug={...debug,target:{x:s.x-s.radius,y:s.y-s.radius*.55,w:2*s.radius,h:1.1*s.radius,
        xCenter:s.x,yCenter:s.y,locked:s.locked,seen:true,rgb:s.rgb}};
    }
-   focusPhase=focus.phase||'wide';
-   if(!ackOnly&&attemptLog)attemptLog.focusStates.add(focusPhase);
-   view.draw(v,{...debug,focus:focus.rect,focusPhase},mask,maskVisible,lang,now);
+   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide'};
+   receiveRegion=frameView.region;receiveScope=analysisScope(frameView);
+   if(!ackOnly&&attemptLog)attemptLog.focusStates.add(receiveScope);
+   view.draw(v,frameView,mask,maskVisible,lang,now);
    receiveReading=feedback.update({...f,failures:debug.failures||0},now);
    if(!ackOnly&&attemptLog){
      if(f.activity||f.sync>1)attemptLog.mark('signal',now);
@@ -268,7 +268,7 @@ function scan(id,ackOnly){
    }else if(f.lost){progress='';status=19;render()}
    else if(f.bytes>0){progress=f.bytes+'/'+f.total+' B';status=19;render()}
    else if(f.activity&&(status!==15||progress)){status=15;progress='';render()}
-   receiveRegion=debug.region;localizeVision();paintStage();
+   localizeVision();paintStage();
  }
  function updateStats(){
    if(id!==serial)return;

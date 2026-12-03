@@ -1,22 +1,23 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const feedback=fs.readFileSync('dist/feedback.js','utf8'), app=fs.readFileSync('dist/app.js','utf8');
+const feedback=fs.readFileSync('dist/feedback.js','utf8'), app=fs.readFileSync('dist/app.js','utf8'), capture=fs.readFileSync('dist/capture.js','utf8');
 const blocks=app.slice(app.indexOf('function localizeVision()'),app.indexOf('let completedPass=false;'));
 const tables=app.slice(app.indexOf('const words='),app.indexOf('let lang='));
-const {view,receiptStatus,ackFixture}=new Function(feedback+tables+blocks+`
+const {view,receiptStatus,ackFixture}=new Function(feedback+capture+tables+blocks+`
 const nodes=new Map(),$=id=>{
  if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:'',max:1,value:0,setAttribute(){}});
  return nodes.get(id)
 };
 const document={body:{dataset:{}}},window={matchMedia:()=>({matches:true})};
-let receive=true,phase='listen',status=null,progress='',receiveRegion=null,focusPhase='wide',receiveReading,captureStalled=false,ackWarningUntil=0,lang,attemptLog,current;
+let receive=true,phase='listen',status=null,progress='',receiveRegion=null,receiveScope='wide',receiveReading,captureStalled=false,ackWarningUntil=0,lang,attemptLog,current;
 const performance={now:()=>current.now};
 const txt=i=>words[lang][i],bytes=()=>({length:0}),LIMIT=64,setText=(id,text)=>$(id).textContent=text;
 const resumeMemory={get:()=>current.saved};
 function view(overrides){
  current={now:100,...overrides};({phase='listen',reading:receiveReading,lang='ko',stalled:captureStalled=false,ackUntil:ackWarningUntil=0,region:receiveRegion=null}=current);
+ receiveScope=analysisScope({region:receiveRegion,focus:current.detail,focusPhase:current.mode});
  localizeVision();paintStage();
- return {title:$('status').textContent,hint:$('hint').textContent,meta:$('transferMeta').textContent,progress:!$('transferProgress').hidden,aim:!$('aim').hidden,auto:!$('autoArea').disabled,state:document.body.dataset.state};
+ return {title:$('status').textContent,hint:$('hint').textContent,meta:$('transferMeta').textContent,progress:!$('transferProgress').hidden,aim:!$('aim').hidden,auto:!$('autoArea').disabled&&!$('autoArea').hidden,scope:$('signal').textContent,state:document.body.dataset.state};
 }
 const ackFixture = (reading)=>receiptText(reading,'en',false);
 return {view,receiptStatus,ackFixture};
@@ -47,4 +48,11 @@ assert.match(view({phase:'paused',saved:{seen:[1,1,0,0],total:4}}).hint,/이어�
 assert.match(view({phase:'paused',lang:'en'}).hint,/Receive again/);
 assert.match(view({reading:{state:'aligning'},lang:'en'}).title,/Light changes/);
 assert.match(view({reading:{state:'clocked'}}).title,/점멸 간격/);
+const detail={x:.2,y:.2,w:.4,h:.4};
+assert.equal(view({detail,mode:'tracking'}).scope,'전체 + 정밀 영역 분석');
+assert.equal(view({mode:'tracking'}).scope,'전체 화면 탐색','no actual crop must not claim detail');
+assert.equal(view({detail,mode:'widening',lang:'en'}).scope,'Widening detail search');
+assert.equal(view({detail,mode:'tracking',region:{x:.5,y:.5,radius:.22}}).scope,'선택한 주변 분석');
+assert.equal(view({region:{x:.5,y:.5,radius:.31}}).scope,'선택 영역을 넓혀 다시 탐색');
+assert.equal(view({detail,mode:'tracking'}).auto,false,'automatic detail must not look manually pinned');
 console.log('PASS: receipt tag identity, receipt-only rendering, stall recovery and verified message progress');
