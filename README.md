@@ -5,7 +5,7 @@
 - [시연 사이트](https://luma-optical-link.hoonex.chatgpt.site/)
 - [선행 발표에서 이어진 탐구](docs/follow-up-study.md)
 - [연구 기록](docs/research-log.md) · [논문 심층 비교](docs/literature-review.md) · [재전송 모형](docs/repeat-schedule.md)
-- [수신 검증 이력](docs/camera-validation.md)
+- [수신 검증 이력](docs/camera-validation.md) · [폰 두 대 테스트 카드](docs/field-test-card.md)
 
 ## 사용
 두 기기에서 사이트를 엽니다. 받는 쪽에서 **받기 → 카메라 켜기**, 보내는 쪽에서 메시지를 입력하고 **전송 시작**을 누릅니다. 후면과 전면을 선택할 수 있습니다. 화면 모드가 기본이며, 색이 뭉개지면 흑백 모드를 비교할 수 있습니다. 정확히 검증된 메시지만 표시합니다.

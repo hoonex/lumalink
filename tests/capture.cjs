@@ -66,3 +66,23 @@ const stalled=vm.runInNewContext(fs.readFileSync('dist/capture.js','utf8')+'\nca
 assert.equal(stalled(3499,1000),false);
 assert.equal(stalled(3500,1000),true);
 assert.equal(stalled(3501,3490),false);
+for(const hz of [24,30,60]){
+ const parity=new CaptureClock(),v={getVideoPlaybackQuality(){return {totalVideoFrames:this.id,droppedVideoFrames:0}}};
+ const samples=[];
+ const replay=(i,raw,id=i+1)=>{v.id=id;return parity.sample(v,{presentedFrames:id,mediaTime:raw},i*1000/hz)};
+ for(let i=0;i<42;i++){
+   const raw=2+i/hz+(i>=32?.8:0),s=replay(i,raw);
+   assert(Math.abs(s.rawMedia-raw*1000)<1e-7);
+   assert.equal(s.media,s.rawMedia);samples.push(s.rawMedia);
+ }
+ const raw=samples.at(-1)/1000;
+ assert.equal(replay(41,raw,42),null);
+ const repeated=replay(42,raw),regressed=replay(43,raw-.01);
+ assert(Math.abs(repeated.rawMedia-samples.at(-1))<1e-7);
+ assert(Math.abs(regressed.rawMedia-(samples.at(-1)-10))<1e-7);
+ assert(regressed.media>repeated.media&&repeated.media>samples.at(-1));
+ const gaps=samples.slice(1).map((t,i)=>t-samples[i]).sort((a,b)=>a-b);
+ assert.equal(Math.round(gaps[Math.ceil(gaps.length*.95)-1]),Math.round(1000/hz));
+ assert.equal(Math.round(gaps.at(-1)),Math.round(800+1000/hz));
+}
+console.log('Raw browser timestamps remain distinguishable from the monotonic decoder clock PASS');

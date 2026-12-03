@@ -55,10 +55,18 @@ class AttemptLog {
     if(!this.last)return '';
     const ordered=['camera','signal','cadence','packet','verified'];
     const furthest=ordered.filter(stage=>stage in this.stages).at(-1)||'opening';
+    const health=this.frameHealth;
+    const h=health?.summary(),ms=value=>value==null?'n/a':value+'ms';
+    const timing=h?[
+      'Browser timestamps: callback='+h.native+' · polling='+h.poll+' · repeated/invalid='+health.invalidClock+' · over 2s='+health.longGaps,
+      'Media gaps (recent): p50='+ms(h.mediaGapP50)+' · p95='+ms(h.mediaGapP95)+' · max='+ms(h.mediaGapMax),
+      'Processing (recent p95): preparation='+ms(health.preparationP95())+' · decoder='+ms(h.processingP95)+' · queue='+ms(h.queueP95)
+    ]:[];
     return ['Luma Link '+version,'Outcome: '+this.last.outcome+' · furthest: '+furthest+' · '+this.last.elapsed+' ms',
       'Stages (ms): '+(ordered.filter(stage=>stage in this.stages).map(stage=>stage+'='+this.stages[stage]).join(', ')||'none'),
       'Frames: observed='+this.frames+', decoded='+this.analyzed+', skipped='+this.skipped+', configured FPS='+(this.configured??'unknown'),
       'Drop breakdown: callback gaps='+this.callbackGaps+', worker buffer='+this.workerDrops,
+      ...timing,
       'Focus: '+([...this.focusStates].join(' → ')||'none')+' · detail frames='+this.detailFrames,
       'Invalid packet attempts: '+this.failures].join('\n');
   }

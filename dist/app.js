@@ -163,6 +163,9 @@ function scan(id,ackOnly){
  const v=document.querySelector('video'),c=document.createElement('canvas');c.width=WIDTH;c.height=HEIGHT;
  const g=c.getContext('2d',{willReadFrequently:true}),meter=new CaptureMeter();
  const clock=new CaptureClock(performance.now());
+ const frameHealth=!ackOnly&&attemptLog?new FrameHealth():null;
+ if(frameHealth)attemptLog.frameHealth=frameHealth;
+ let dispatchWait=0;
  const view=new AnalysisView($('mark'),$('trace')),feedback=new ReceptionFeedback();
  ackOnlyView=ackOnly;
  const queue=new LatestFrame();
@@ -189,7 +192,7 @@ function scan(id,ackOnly){
      if(data.type==='ready'){begin();return}
      if(data.type==='error'){useLocal();return}
      if(data.type==='frame'){
-       if(data.generation===generation)handle(data.result,data.debug,new Uint8Array(data.mask),data.processingMs,data.checkpoint,data.reading);
+       if(data.generation===generation)handle(data.result,data.debug,new Uint8Array(data.mask),data.processingMs,data.checkpoint,data.reading,dispatchWait);
        if(id===serial){const next=queue.complete(performance.now());if(next)dispatch(next);recordFrameDrops();}
      }
    };
@@ -200,6 +203,7 @@ function scan(id,ackOnly){
  }
  function dispatch(item){
    const {media,pixels,reading}=item,packets=pendingPackets.splice(0);
+   dispatchWait=Math.max(0,performance.now()-item.wall);
    decoderWorker.postMessage({type:'frame',time:media,pixels:pixels.buffer,packets,reading,generation},[pixels.buffer]);
  }
  function resetSelection(){generation++;queue.discard();pendingPackets.length=0;recordFrameDrops();}
@@ -220,9 +224,10 @@ function scan(id,ackOnly){
    view.history=[];if(decoderWorker)decoderWorker.postMessage({type:'auto'});else local.clearSelection();
  };
  $('showMask').onclick=()=>{maskVisible=!maskVisible;$('showMask').setAttribute('aria-pressed',maskVisible)};
- function handle(f,debug,mask,processingMs,checkpoint,reading){
+ function handle(f,debug,mask,processingMs,checkpoint,reading,queueMs=0){
    if(id!==serial)return;
    const now=performance.now();meter.complete(now,processingMs);
+   frameHealth?.complete(processingMs,queueMs);
    if(!ackOnly&&attemptLog){attemptLog.analyzed++;attemptLog.skipped=meter.skipped;}
    if(!ackOnly)remember(checkpoint);
    if(reading && f.message===undefined && !f.locked && (reading.locked||!f.period)){
@@ -277,6 +282,7 @@ function scan(id,ackOnly){
    if(sample){
      const media=sample.media;lastFrameWall=performance.now();meter.observe(lastFrameWall,media,sample.presented);
      if(!ackOnly&&attemptLog)attemptLog.frames++;
+     frameHealth?.observe(sample.rawMedia,metadata?'native':'poll');
      g.drawImage(v,0,0,WIDTH,HEIGHT);
      const pixels=g.getImageData(0,0,WIDTH,HEIGHT).data;
      const light=glow.frame(pixels,media);
@@ -291,8 +297,10 @@ function scan(id,ackOnly){
      });
      if(fine.reading&&(!glowReading||fine.reading.locked&&!glowReading.locked))glowReading=fine.reading;
      for(const p of [light.packet,zones.packet,fine.packet])if(p&&pendingPackets.length<16)pendingPackets.push(p);
+     const preparedAt=performance.now();
+     frameHealth?.beforeDecode(preparedAt-lastFrameWall);
      if(decoderWorker){
-       const active=queue.offer({wall:performance.now(),media,pixels,reading:glowReading});
+       const active=queue.offer({wall:preparedAt,media,pixels,reading:glowReading});
        if(active)dispatch(active);
      }else{
          const packets=pendingPackets.splice(0);

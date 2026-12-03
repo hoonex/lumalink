@@ -25,7 +25,7 @@ class CaptureClock {
     const last=this.last;
     const media=last&&raw<=last.media?last.media+Math.max(1,now-last.wall):raw;
     this.key=key;this.last={media,wall:now,native:!!metadata};
-    return {media,presented:counted?quality.totalVideoFrames:metadata?.presentedFrames};
+    return {media,rawMedia:raw,presented:counted?quality.totalVideoFrames:metadata?.presentedFrames};
   }
 }
 
@@ -91,6 +91,47 @@ class CaptureMeter {
     return {inputFps, analysisFps, skipped:this.skipped, processingMs:this.processingMs};
   }
 }
+// Bounded report-only measurements. These are browser observations, not
+// measurements of frames emitted by the phone sensor.
+class FrameHealth {
+  constructor(limit=256){
+    this.limit=Number.isInteger(limit)?Math.max(1,Math.min(limit,1024)):256;
+    this.frames=0;this.native=0;this.poll=0;this.previous=null;this.invalidClock=0;this.longGaps=0;
+    this.gaps=[];this.processing=[];this.queue=[];this.preprocess=[];
+  }
+  push(values,value){
+    if(!Number.isFinite(value)||value<0)return;
+    values.push(value);
+    if(values.length>this.limit)values.shift();
+  }
+  observe(media,source='native'){
+    if(!Number.isFinite(media)||media<0||this.previous!==null&&media<=this.previous){
+      this.invalidClock++;return;
+    }
+    if(this.previous!==null){
+      const gap=media-this.previous;
+      if(gap<=2000)this.push(this.gaps,gap);else this.longGaps++;
+    }
+    this.previous=media;this.frames++;
+    if(source==='poll')this.poll++;else this.native++;
+  }
+  beforeDecode(preprocessMs){this.push(this.preprocess,preprocessMs)}
+  complete(processingMs,queueMs=0){
+    this.push(this.processing,processingMs);this.push(this.queue,queueMs);
+  }
+  quantile(values,fraction){
+    if(!values.length)return null;
+    const sorted=values.slice().sort((a,b)=>a-b);
+    return Math.round(sorted[Math.ceil(sorted.length*fraction)-1]);
+  }
+  summary(){
+    return {frames:this.frames,native:this.native,poll:this.poll,
+      mediaGapP50:this.quantile(this.gaps,.50),mediaGapP95:this.quantile(this.gaps,.95),mediaGapMax:this.quantile(this.gaps,1),
+      processingP95:this.quantile(this.processing,.95),queueP95:this.quantile(this.queue,.95)};
+  }
+  preparationP95(){return this.quantile(this.preprocess,.95)}
+}
+
 function videoBounds(width, height, videoWidth, videoHeight) {
   const scale = Math.min(width / Math.max(1,videoWidth), height / Math.max(1,videoHeight));
   const w = videoWidth * scale, h = videoHeight * scale;
