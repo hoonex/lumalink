@@ -19,7 +19,8 @@ const create=new Function('fx',`
  contains(el){return !!el&&(el===this||id==='vision'&&el.id==='showMask')},
  get selectedOptions(){return [this.options.find(o=>o.value===this.value)??{}]},get hidden(){return hide},set hidden(v){hide=v;if(v&&this.contains(doc.activeElement))doc.activeElement=body;}};
  nodes.set(id,n);}return nodes.get(id)},
- querySelector:s=>s==='nav'?nav:s==='video'?video:{content:'quiet-1'},
+ querySelector:s=>s==='nav'?nav:s==='video'?video:{content:'quiet-1',dataset:{}},
+ querySelectorAll:()=>[],
  addEventListener:(k,f)=>listeners[k]=f};
  const document=doc, window={matchMedia:()=>({matches:true}),addEventListener:(k,f)=>listeners[k]=f};
  const localStorage={lumaLang:fx.lang??'ko',getItem(){return null}};

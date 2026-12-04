@@ -273,6 +273,26 @@ class ScreenTracker {
       this.probes.push(new ScreenProbe((r?.x??.5)+dx*step,(r?.y??.5)+dy*step));
     }
   }
+  // What the winning reader has collected so far, for the live preview in the
+  // app: two-bit symbols, growing packet bytes and the partially built byte.
+  liveView(reader){
+    if(!reader)return null;
+    const decoder=reader.decoder||reader,fallback=reader.fallback;
+    const active=decoder?.frame?decoder:fallback;
+    const frame=(active?.frame||[]).slice(0,22);
+    const recent=(reader.recent||[]).slice(-16).map(pulse=>pulse.symbol&3);
+    const candidate=reader.candidates?.[0];
+    return {
+      symbols:recent,
+      bytes:frame,
+      parts:active?.parts??0,
+      partialByte:active?.byte??0,
+      calibrated:!!reader.palette,
+      period:Math.round(reader.period||0),
+      rejected:reader.rejected||0,
+      candidate:candidate?{bytes:(candidate.bytes||[]).slice(0,22),header:!!candidate.headerValid,length:candidate.length||0}:null
+    };
+  }
   select(x,y){this.region={x,y,radius:.22};this.follow=null;this.tracks=[];this.resetProbes()}
   checkpoint(){
     // Keep the most complete partial; an unrelated one-packet candidate
@@ -455,7 +475,7 @@ class ScreenTracker {
     const assembly=this.assembly,bytes=assembly?.bytes||0;
     if(probe && (!best?.track.reader.frame || probe.reader.frame.length>best.track.reader.frame.length)){
       this.debug.target={x:probe.x-.015,y:probe.y-.015,w:.03,h:.03,xCenter:probe.x,yCenter:probe.y,locked:true,seen:true};
-      return {screen:true,x:probe.x,y:probe.y,locked:true,activity:true,bytes,total:assembly?.total,packetBytes:probe.reader.frame.length,packetTotal:probe.reader.packetTotal,calibrated:probe.reader.calibrated};
+      return {screen:true,x:probe.x,y:probe.y,locked:true,activity:true,bytes,total:assembly?.total,packetBytes:probe.reader.frame.length,packetTotal:probe.reader.packetTotal,calibrated:probe.reader.calibrated,live:this.liveView(probe.reader)};
     }
     if(!best?.track.reader.frame){
       const aligned=[...this.probes,...tracks].find(t=>t.reader.validatedBody && t.reader.timingLocked(now));
@@ -475,7 +495,7 @@ class ScreenTracker {
     if(this.region&&t.reader.frame&&now-t.seen<100){
       this.region={x:t.x,y:t.y,radius:.22};this.follow={x:t.x,y:t.y,last:now};
     }
-    return {screen:true,x:t.x,y:t.y,locked:!!t.reader.frame,reacquiring:now-t.seen>500,activity:!!t.reader.frame||(t.reader.sync.length>1&&t.reader.lastPulse!==null&&now-t.reader.lastPulse<800),sync:t.reader.sync.length,contrast:t.area,bytes,total:assembly?.total,packetBytes:t.reader.frame?.length||0,packetTotal:t.reader.packetTotal,failures:this.failures,calibrated:t.reader.calibrated,rejected:t.reader.rejected};
+    return {screen:true,x:t.x,y:t.y,locked:!!t.reader.frame,reacquiring:now-t.seen>500,activity:!!t.reader.frame||(t.reader.sync.length>1&&t.reader.lastPulse!==null&&now-t.reader.lastPulse<800),sync:t.reader.sync.length,contrast:t.area,bytes,total:assembly?.total,packetBytes:t.reader.frame?.length||0,packetTotal:t.reader.packetTotal,failures:this.failures,calibrated:t.reader.calibrated,rejected:t.reader.rejected,live:this.liveView(t.reader)};
   }
   collect(packet,now){
     this.pruneAssemblies(now);
@@ -522,4 +542,5 @@ class ScreenTracker {
     this.pruneAssemblies(now);
     try{return {message:new TextDecoder('utf-8',{fatal:true}).decode(a.data),receipt:a.tag,repairedBytes:a.repairedBytes}}catch{return {bytes:0}}
   }
-}window.screenTiming=screenTiming; window.TURBO_ON=TURBO_ON; window.TURBO_OFF=TURBO_OFF;
+}// The decoder worker imports this file and has no window object.
+if(typeof window!=='undefined'){window.screenTiming=screenTiming; window.TURBO_ON=TURBO_ON; window.TURBO_OFF=TURBO_OFF;}

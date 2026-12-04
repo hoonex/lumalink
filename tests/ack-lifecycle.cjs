@@ -18,7 +18,8 @@ const create=new Function('fx',`
  const n={id,disabled:false,options:id==='cameraFacing'?[{},{}]:[],value:id==='source'?'screen':id==='cameraRate'?'auto':'',style:{},dataset:{},classList:{remove(){},toggle(){}},setAttribute(){},add(o){this.options.push(o)},focus(options){if(!this.hidden){doc.activeElement=this;focusEvents.push([id,options?.preventScroll??null])}},
  get selectedOptions(){return [this.options.find(o=>o.value===this.value)??{}]},get hidden(){return hide},set hidden(v){hide=v;if(v&&doc.activeElement===this)doc.activeElement=body;}};
  nodes.set(id,n);}return nodes.get(id)},
- querySelector:s=>s==='nav'?nav:s==='video'?video:{content:'quiet-1'},
+ querySelector:s=>s==='nav'?nav:s==='video'?video:{content:'quiet-1',dataset:{}},
+ querySelectorAll:()=>[],
  addEventListener:(k,f)=>listeners[k]=f};
  const document=doc, window={matchMedia:()=>({matches:true}),addEventListener:(k,f)=>listeners[k]=f};
  const localStorage={lumaLang:fx.lang??'ko',getItem(){return null}};

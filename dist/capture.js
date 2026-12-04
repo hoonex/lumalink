@@ -293,6 +293,15 @@ class AnalysisView {
         while(this.history.length>1 && now-this.history[0].time>4000)this.history.shift();
       }
     }
+    const hot=debug.hotspot;
+    if(hot){
+      const [hx,hy]=point(hot.x,hot.y);
+      const rad=Math.max(9,(hot.radius||.06)*box.w);
+      ctx.setLineDash([]);ctx.lineWidth=1.75;ctx.strokeStyle=hot.locked?'#5ef08a':'#ffcf6b';
+      ctx.strokeRect(hx-rad,hy-rad,rad*2,rad*2);
+      ctx.beginPath();ctx.moveTo(hx-10,hy);ctx.lineTo(hx+10,hy);ctx.moveTo(hx,hy-10);ctx.lineTo(hx,hy+10);ctx.stroke();
+      ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(hx,hy,rad*1.4,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+    }
     this.drawTrace(now);
   }
   drawTrace(now) {

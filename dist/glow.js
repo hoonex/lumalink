@@ -259,3 +259,63 @@ class PatchPulseGrid {
     return packet;
   }
 }
+
+// A flashlight is a small, near-white hotspot with no colour to follow. Track
+// the brightest cell that is also changing instead of averaging the frame, so
+// the pulse reader and the live overlay both sit on the actual light.
+class HotspotFinder {
+  constructor(){
+    this.cols=16;this.rows=12;
+    this.base=null;this.mean=null;this.frames=0;
+    this.x=.5;this.y=.5;this.radius=.06;
+    this.level=0;this.rise=0;this.lane=new GlowSample(.5,.5,.06,true);
+    this.held=0;
+  }
+  frame(rgba,now){
+    const cols=this.cols,rows=this.rows,cw=WIDTH/cols,ch=HEIGHT/rows,total=cols*rows;
+    if(!this.base){this.base=new Float32Array(total);this.mean=new Float32Array(total);this.frames=0}
+    this.frames++;
+    let bestIndex=-1,bestScore=-1,bestPeak=0;
+    for(let cy=0;cy<rows;cy++){
+      const y0=Math.floor(cy*ch),y1=Math.max(y0+1,Math.floor((cy+1)*ch));
+      for(let cx=0;cx<cols;cx++){
+        const x0=Math.floor(cx*cw),x1=Math.max(x0+1,Math.floor((cx+1)*cw));
+        let sum=0,count=0,peak=0;
+        for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+          const p=4*(y*WIDTH+x),v=Math.max(rgba[p],rgba[p+1],rgba[p+2]);
+          sum+=v;count++;if(v>peak)peak=v;
+        }
+        const mean=count?sum/count:0,i=cy*cols+cx,low=this.base[i];
+        const rise=mean-low;
+        if(this.frames<=2||mean<low)this.base[i]=mean;
+        else this.base[i]=low+rise*.06;
+        this.mean[i]=mean;
+        const score=rise*1.6+peak*.22;
+        if(score>bestScore){bestScore=score;bestIndex=i;bestPeak=peak}
+      }
+    }
+    if(bestIndex>=0&&bestPeak>=70&&bestScore>=this.held*0.82){
+      const cx=bestIndex%cols,cy=Math.floor(bestIndex/cols);
+      const x0=Math.floor(cx*cw),x1=Math.max(x0+1,Math.floor((cx+1)*cw));
+      const y0=Math.floor(cy*ch),y1=Math.max(y0+1,Math.floor((cy+1)*ch));
+      let peak=-1,peakPx=0;
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+        const p=4*(y*WIDTH+x),v=Math.max(rgba[p],rgba[p+1],rgba[p+2]);
+        if(v>peak){peak=v;peakPx=p}
+      }
+      const px=peakPx/4;
+      this.x=(px%WIDTH+.5)/WIDTH;this.y=(Math.floor(px/WIDTH)+.5)/HEIGHT;
+      this.radius=Math.max(cw,ch)/WIDTH*.9;
+      this.held=bestScore;this.level=peak;
+      this.rise=this.mean[bestIndex]-this.base[bestIndex];
+    }else{
+      this.held*=0.9;this.level=0;this.rise=0;
+    }
+    const pt=4*(Math.min(HEIGHT-1,Math.round(this.y*HEIGHT-.5))*WIDTH+Math.min(WIDTH-1,Math.round(this.x*WIDTH-.5)));
+    const rgb=[rgba[pt],rgba[pt+1],rgba[pt+2]];
+    const level=Math.max(rgb[0],rgb[1],rgb[2]);
+    const packet=this.lane.observe(rgb,level,now);
+    const hint=level>=45||this.lane.reader.frame?{x:this.x,y:this.y,radius:this.radius,kind:'hotspot',locked:!!this.lane.reader.frame||this.lane.reader.timingLocked(now),stamp:now,level}:null;
+    return {packet,hint,rgb,level,rise:Math.round(this.rise)};
+  }
+}

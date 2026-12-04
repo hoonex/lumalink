@@ -14,6 +14,121 @@ function updateTurboEstimate(){
  var mode=sel==='turbo'?'turbo':sel==='fast'?'fast':sel==='stable'?'stable':'normal';
  var _t=({turbo:[35,15],fast:[65,65],stable:[130,130],normal:[120,100]})[mode]||[120,100]; var on=_t[0],off=_t[1]; var sym=(len>0? (10 + (len+10)*4):0); var ms=sym*(on+off)+200; var sec=Math.max(0.1,ms/1000); el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+sec.toFixed(1)+'초 · '+Math.round(4000/(on+off))*2+' bps (FEC 4-Level)'; el.hidden=false;
 }
+function liveDecode(bytes){
+  if(!bytes||!bytes.length)return '';
+  try{return new TextDecoder('utf-8',{fatal:false}).decode(Uint8Array.from(bytes))}catch{return ''}
+}
+// The receiving reader hands over the bytes it has verified so far. Every
+// packet format starts with a length or a marker, so a live preview can be
+// parsed before the CRC is checked: the text simply is not trusted yet.
+function previewPartial(checkpoint,bytes){
+  if(checkpoint&&checkpoint.data&&checkpoint.seen&&checkpoint.total){
+    let text='',run=[];
+    for(let i=0;i<checkpoint.total;i++){
+      if(checkpoint.seen[i])run.push(checkpoint.data[i]);
+      else{text+=liveDecode(run);run=[];text+='\u00b7'}
+    }
+    text+=liveDecode(run);
+    const filled=checkpoint.seen.reduce((sum,bit)=>sum+(bit?1:0),0);
+    return {text,total:checkpoint.total,filled,offset:0,multi:true};
+  }
+  if(!bytes||!bytes.length)return null;
+  const first=bytes[0];
+  if(first===0xd2||first===0xd3){
+    if(bytes.length<8)return null;
+    const total=bytes[5],offset=bytes[6],length=bytes[7];
+    if(!total||!length||offset+length>total)return null;
+    const avail=Math.max(0,Math.min(length,bytes.length-8));
+    return {text:liveDecode(bytes.slice(8,8+avail)),total,filled:offset+avail,offset,multi:total>8};
+  }
+  if(first>=0xe1&&first<=0xe8){
+    const length=first-0xe0,avail=Math.max(0,Math.min(length,Math.max(0,bytes.length-5)));
+    return {text:liveDecode(bytes.slice(5,5+avail)),total:length,filled:avail,offset:0,multi:false};
+  }
+  const tagged=(first&128)!==0,length=first&127;
+  if(length>0&&length<=LIMIT){
+    const start=tagged?5:1,avail=Math.max(0,Math.min(length,Math.max(0,bytes.length-start)));
+    return {text:liveDecode(bytes.slice(start,start+avail)),total:length,filled:avail,offset:0,multi:length>8};
+  }
+  return null;
+}
+let livePaintedAt=0;
+function paintLive(f,checkpoint,debug,now){
+  const panel=$('livePanel');
+  if(!panel)return;
+  if(!receive||phase!=='listen'){if(!panel.hidden)panel.hidden=true;return}
+  if(now-livePaintedAt<90)return;
+  livePaintedAt=now;
+  if(panel.hidden)panel.hidden=false;
+  const live=f?.live||null,bytes=live?.bytes||[],symbols=live?.symbols||[];
+  const part=previewPartial(checkpoint,bytes);
+  const bytesKnown=part?part.filled:bytes.length;
+  const stage=bytes.length>=1?(bytes.length>=8||bytesKnown>=1?'data':'header'):(symbols.length?'sync':'sync');
+  const order=['sync','header','data','fec'];
+  const at=order.indexOf(stage);
+  $('liveStages').querySelectorAll('[data-stage]').forEach(node=>{
+    const index=order.indexOf(node.dataset.stage);
+    node.classList.toggle('on',index===at);
+    node.classList.toggle('done',index<at);
+  });
+  const rgb=debug?.target?.rgb;
+  const level=rgb?Math.round(Math.max(...rgb)):0;
+  $('liveSwatch').style.background=rgb?'rgb('+rgb.map(Math.round).join(',')+')':'#1b1b1f';
+  $('liveLevel').textContent=rgb?level:'\u2014';
+  $('liveSignal').classList.toggle('weak',!!rgb&&level<90);
+  if(rgb){
+    const r=Math.round(rgb[0]),g=Math.round(rgb[1]),b=Math.round(rgb[2]);
+    const high=Math.max(r,g,b),low=Math.min(r,g,b);
+    const luma=Math.round(.2126*r+.7152*g+.0722*b);
+    $('liveRgb').textContent='R '+r+' \u00b7 G '+g+' \u00b7 B '+b+' \u00b7 L '+luma;
+    const badge=$('liveBadge');
+    let label,cls;
+    if(low>=205&&high>=238){label=lang==='ko'?'\ud770\uc0c9 \ud3ec\ud654 \u00b7 \uac70\ub9ac\u00b7\uac01\ub3c4 \uc870\uc808':'white clipping \u00b7 move back';cls='warn'}
+    else if(high<75){label=lang==='ko'?'\uc2e0\ud638 \uc57d\ud568':'weak signal';cls='warn'}
+    else if(high-low<18){label=lang==='ko'?'\ub2e8\uc0c9 \u00b7 \uc0c9 \uad6c\ubd84 \ub0ae\uc74c':'low colour split';cls='mid'}
+    else{label=lang==='ko'?'\uad6c\ubd84 \uc591\ud638':'good separation';cls='ok'}
+    if(badge.textContent!==label)badge.textContent=label;
+    if(badge.dataset.cls!==cls){badge.dataset.cls=cls;badge.className='live-badge '+cls}
+  }else{
+    $('liveRgb').textContent='R \u2014 \u00b7 G \u2014 \u00b7 B \u2014 \u00b7 L \u2014';
+    if($('liveBadge').textContent!=='\u2014')$('liveBadge').textContent='\u2014';
+    $('liveBadge').className='live-badge';
+  }
+  const bitText=symbols.map(s=>(s&3).toString(2).padStart(2,'0')).join('');
+  $('liveBits').textContent=bitText?bitText.slice(-48):'\u00b7';
+  const title=lang==='ko'?'실시간 디코딩':'Live decode';
+  const state=receiveReading?.state;
+  const label=lang==='ko'
+    ?({searching:'신호 대기',clocked:'주기 확인',aligning:'빛 감지',reading:'조립 중',checking:'검증 중',reacquiring:'재탐색',retry:'재시도',waiting:'대기'}[state]||'신호 대기')
+    :({searching:'waiting',clocked:'clocked',aligning:'light seen',reading:'assembling',checking:'verifying',reacquiring:'reacquiring',retry:'retry',waiting:'idle'}[state]||'waiting');
+  $('liveTitle').textContent=title+' \u00b7 '+label;
+  const tail=part&&part.total?(lang==='ko'?' \u00b7 '+Math.min(part.filled,part.total)+'/'+part.total+' B':' \u00b7 '+Math.min(part.filled,part.total)+'/'+part.total+' B'):'';
+  const text=part?part.text:'';
+  const shown=text.length>90?text.slice(0,40)+'\u2026'+text.slice(-46):text;
+  const missing=part&&part.total?Math.max(0,part.total-(part.offset||0)-part.filled):0;
+  const caret=receive&&phase==='listen'?'\u258c':'';
+  const emptyHint=lang==='ko'?'수신한 글자가 여기에 실시간으로 조립됩니다':'Characters assemble here as bytes arrive';
+  const node=$('liveText');
+  const key=shown+caret+tail+(shown?'':'|empty');
+  if(node.dataset.value!==key){
+    node.dataset.value=key;
+    node.innerHTML='';
+    const span=document.createElement('span');
+    span.className=shown?'live-chars':'live-empty';
+    span.textContent=shown?shown+caret:emptyHint;
+    node.appendChild(span);
+    if(shown&&missing>0){const rest=document.createElement('span');rest.className='live-rest';rest.textContent='\u00b7\u00b7\u00b7 '+missing+' B';node.appendChild(rest)}
+    if(tail){const meta=document.createElement('span');meta.className='live-meta';meta.textContent=tail;node.appendChild(meta)}
+  }
+}
+let txBitsTail='';
+function paintTxLive(pass,sent,count,bytesDone,total,mono,bits){
+  const box=$('txLive');
+  if(!box||box.hidden)return;
+  txBitsTail=(txBitsTail+bits).slice(-40);
+  $('txCount').textContent=(lang==='ko'?'회차 ':'pass ')+pass+' \u00b7 '+(lang==='ko'?'심볼 ':'symbols ')+sent+'/'+count+(total?(' \u00b7 '+Math.min(bytesDone,total)+'/'+total+' B'):'');
+  $('txBits').textContent=txBitsTail;
+}
 function render(){
  document.body.dataset.mode=receive?'rx':'tx';
  const source=$('source').value,edit=!receive&&phase==='idle',screen=source==='screen',mono=source==='mono',dual=source==='dual',reply=phase==='received';
@@ -21,17 +136,20 @@ function render(){
  $('lang').textContent=lang==='ko'?'English':'한국어';
  $('tx').textContent=txt(0);$('rx').textContent=txt(1);$('tx').setAttribute('aria-pressed',!receive);$('rx').setAttribute('aria-pressed',receive);
  document.querySelector('nav').setAttribute('aria-label',lang==='ko'?'통신 모드':'Communication mode');
- $('editor').hidden=!edit;$('msg').placeholder=txt(3);$('label').textContent=txt(2);$('count').textContent=bytes().length+' / 64 B';$('msg').setAttribute('aria-invalid',bytes().length>LIMIT);document.body.dataset.tooLong=String(bytes().length>LIMIT);
- $('source').hidden=!edit&&!reply;$('source').setAttribute('aria-label',txt(30));
- $('sendSettings').hidden=!edit&&!reply;
+ $('editor').hidden=receive;$('msg').readOnly=!edit;$('msg').placeholder=txt(3);$('label').textContent=txt(2);$('count').textContent=bytes().length+' / 64 B';$('msg').setAttribute('aria-invalid',bytes().length>LIMIT);document.body.dataset.tooLong=String(bytes().length>LIMIT);
+ document.querySelectorAll('[data-mode-btn]').forEach(button=>{button.disabled=!edit&&!reply});
+ document.querySelectorAll('.chip').forEach(button=>{button.disabled=!edit});
+ $('source').hidden=false;$('source').setAttribute('aria-label',txt(30));
+ $('source').disabled=!edit&&!reply;
+ $('sendSettings').hidden=receive&&!reply;
  $('source').options[0].text=lang==='ko'?'화면 점멸 (기본)':'Screen pulses (default)';
- $('source').options[1].text=lang==='ko'?'흑백 점멸':'Monochrome';
+ $('source').options[1].text=lang==='ko'?'고대비 단색 (가장 안정 · 느림)':'High-contrast mono (most reliable · slow)';
  $('source').options[2].text=lang==='ko'?'두 영역 점멸 · 실험':'Dual-zone pulses · Beta';
  $('source').options[3].text=lang==='ko'?'손전등 (35ms 터보는 화면 점멸 전용 · 자동으로 130ms 보정)':'Flashlight (35ms Turbo is screen-only · auto-set to 130ms)';
  $('sendOptionsTitle').textContent=screen?(reply?(lang==='ko'?'확인 신호 전송 방법':'Receipt transmission method'):(lang==='ko'?'다른 전송 방법':'Other transmission methods')):
    (lang==='ko'?'전송 방법: ':'Method: ')+$('source').selectedOptions[0].text;
  $('sourceTip').textContent=lang==='ko'
-   ?(screen?'처음에는 기본값으로 보내세요. 색이 하얗게 뭉개지면 흑백을 써보세요.':mono?'색 구분 없이 읽지만 더 오래 걸려요.':dual?'화면 양쪽이 카메라에 보여야 해요. 실험 기능이에요.':'손전등은 화면보다 느려요. 35ms 터보는 화면 점멸 전용이라 자동으로 130ms 안정으로 바꿔요.')
+   ?(screen?'처음에는 기본값으로 보내세요. 인식이 안 되면 고대비 단색으로 바꿔 보세요.':mono?'흑백 명암만 써서 가장 잘 읽히지만 전송이 느려요.':dual?'화면 양쪽이 카메라에 보여야 해요. 실험 기능이에요.':'손전등은 화면보다 느려요. 35ms 터보는 화면 점멸 전용이라 자동으로 130ms 안정으로 바꿔요.')
    :(screen?'Start with the default. Use monochrome if the colors wash out.':mono?'Works without color, but takes longer.':dual?'Both screen zones must be visible. Experimental.':'Flashlight is slower than the screen. 35ms Turbo is screen-only, so this is auto-set to 130ms Safe.');
  $('test').hidden=!edit||source!=='torch';$('test').textContent=txt(6);
  $('go').textContent=txt(phase==='idle'?(receive?8:7):reply?12:['confirmed','sent'].includes(phase)?32:phase==='sending'?36:9);
@@ -69,7 +187,14 @@ function render(){
  $('trace').setAttribute('aria-label',lang==='ko'?'관측 밝기 변화':'Observed brightness');
  $('cameraRate').options[0].text=lang==='ko'?'자동 FPS':'Auto FPS';
  $('aim').textContent=lang==='ko'?'점멸하는 화면을 뷰파인더 중앙 사각형 안에 맞추고, 빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요.':'Align the flashing screen inside the center guide box. If the light looks tiny, tap it in the camera view.';
+ $('visualLabel').textContent=receive?(lang==='ko'?'카메라 수신':'Camera in'):(screen?(lang==='ko'?'광학 송신':'Optical out'):(lang==='ko'?'손전등 송신':'Torch out'));
  $('lamp').hidden=!['sending','replying'].includes(phase)||source==='torch';
+ $('lampBox').hidden=$('lamp').hidden;
+ $('txLive').hidden=!['sending','replying'].includes(phase);
+ $('livePanel').hidden=!receive||!['listen','ackListen'].includes(phase);
+ if($('lamp').hidden&&window.lumaFullscreen?.())window.lumaExitFullscreen?.();
+ $('fsStop').hidden=!['sending','replying'].includes(phase);
+ window.lumaResizeLamp?.();
  localizeVision();paintStage();
 }
 function renderCameraChoice(){
@@ -153,6 +278,7 @@ function paintStage(){
    }
  }
  setText('transferMeta',meta);$('transferMeta').hidden=!meta;
+ if($('fsMeta'))$('fsMeta').textContent=[title,meta].filter(Boolean).join('  ·  ');
  $('transferProgress').hidden=!showProgress;$('transferProgress').max=max;$('transferProgress').value=value;
  $('transferProgress').setAttribute('aria-label',lang==='ko'?'현재 전송 진행':'Current transfer progress');
 }
@@ -225,7 +351,8 @@ function scan(id,ackOnly){
  const focus=new FocusedOpticalReader();
  let detailContext=null;
  let local=null,selection=null,begun=false,generation=0,lastFrameWall=performance.now(),restoreNext=!ackOnly;
- let glow=new GlowTracker(null),dualTracker=new DualTracker(),weakFinder=new WeakLightFinder(),glowReading=null;
+ const makeHotspot=()=>typeof HotspotFinder==='function'?new HotspotFinder():null;
+ let glow=new GlowTracker(null),dualTracker=new DualTracker(),weakFinder=new WeakLightFinder(),hotspot=makeHotspot(),glowReading=null,hotspotReading=null,hotspotLevel=0;
  const pendingPackets=[];
  readyTimer=setTimeout(()=>{if(!begun&&id===serial)useLocal()},2000);
  function useLocal(){
@@ -287,7 +414,7 @@ function scan(id,ackOnly){
  function selectPoint(point){
    resetSelection();
    selection=point;view.history=[];focus.reset(point);
-   glow=new GlowTracker(point);dualTracker=new DualTracker(point);weakFinder=new WeakLightFinder();glowReading=null;
+   glow=new GlowTracker(point);dualTracker=new DualTracker(point);weakFinder=new WeakLightFinder();hotspot=makeHotspot();glowReading=null;hotspotReading=null;
    if(decoderWorker)decoderWorker.postMessage({type:'select',...point});else local.select(point.x,point.y);
  }
  $('viewer').onclick=event=>{
@@ -297,7 +424,7 @@ function scan(id,ackOnly){
  $('viewer').onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPoint({x:.5,y:.5})}};
  $('autoArea').onclick=()=>{
    resetSelection();
-   selection=null;focus.reset();glow=new GlowTracker(null);dualTracker=new DualTracker();weakFinder=new WeakLightFinder();glowReading=null;
+   selection=null;focus.reset();glow=new GlowTracker(null);dualTracker=new DualTracker();weakFinder=new WeakLightFinder();hotspot=makeHotspot();glowReading=null;hotspotReading=null;
    view.history=[];if(decoderWorker)decoderWorker.postMessage({type:'auto'});else local.clearSelection();
  };
  $('showMask').onclick=()=>{maskVisible=!maskVisible;$('showMask').setAttribute('aria-pressed',maskVisible)};
@@ -313,11 +440,16 @@ function scan(id,ackOnly){
      debug={...debug,target:{x:s.x-s.radius,y:s.y-s.radius*.55,w:2*s.radius,h:1.1*s.radius,
        xCenter:s.x,yCenter:s.y,locked:s.locked,seen:true,rgb:s.rgb}};
    }
-   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide'};
+   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide',hotspot:hotspotReading};
+   if(hotspotReading&&(!frameView.target||!frameView.target.locked&&hotspotReading.level>=120)){
+     const h=hotspotReading,r=h.radius||.06;
+     frameView.target={x:h.x-r,y:h.y-r*.6,w:r*2,h:r*1.2,xCenter:h.x,yCenter:h.y,locked:!!h.locked,seen:true,rgb:h.rgb};
+   }
    receiveRegion=frameView.region;receiveScope=analysisScope(frameView);
    if(!ackOnly&&attemptLog)attemptLog.focusStates.add(receiveScope);
    view.draw(v,frameView,mask,maskVisible,lang,now);
    receiveReading=feedback.update({...f,failures:debug.failures||0},now);
+   if(!ackOnly&&typeof paintLive==='function')paintLive(f,checkpoint,debug,now);
    if(!ackOnly&&attemptLog){
      if(f.activity||f.sync>1)attemptLog.mark('signal',now);
      if(f.period)attemptLog.mark('cadence',now);
@@ -378,10 +510,12 @@ function scan(id,ackOnly){
      g.drawImage(v,0,0,WIDTH,HEIGHT);
      const pixels=g.getImageData(0,0,WIDTH,HEIGHT).data;
      const light=glow.frame(pixels,media);
+     const hot=hotspot?hotspot.frame(pixels,media):{};
+     hotspotReading=hot.hint?{...hot.hint,rgb:hot.rgb,level:hot.level}:null;hotspotLevel=hot.level;
      const zones=dualTracker.frame(pixels,media);
      glowReading=light.reading?.locked?light.reading:zones.reading||light.reading;
      const weak=!selection&&(!glowReading?.locked||weakFinder.lanes.length)?weakFinder.frame(pixels,media):{};
-     const fine=focus.frame(v,media,[light.hint,zones.hint,weak.hint],({x,y,w,h})=>{
+     const fine=focus.frame(v,media,[light.hint,zones.hint,weak.hint,hot.hint],({x,y,w,h})=>{
        if(!detailContext){const target=document.createElement('canvas');target.width=WIDTH;target.height=HEIGHT;detailContext=target.getContext('2d',{willReadFrequently:true})}
        if(!detailContext)return null;
        if(!ackOnly&&attemptLog)attemptLog.detailFrames++;
@@ -389,7 +523,7 @@ function scan(id,ackOnly){
        return detailContext.getImageData(0,0,WIDTH,HEIGHT).data;
      });
      if(fine.reading&&(!glowReading||fine.reading.locked&&!glowReading.locked))glowReading=fine.reading;
-     for(const p of [light.packet,zones.packet,fine.packet,weak.packet])if(p&&pendingPackets.length<16)pendingPackets.push(p);
+     for(const p of [light.packet,zones.packet,fine.packet,weak.packet,hot.packet])if(p&&pendingPackets.length<16)pendingPackets.push(p);
      const preparedAt=performance.now();
      frameHealth?.beforeDecode(preparedAt-lastFrameWall);
      if(decoderWorker){
@@ -452,7 +586,7 @@ async function start(kind){
  const moveAckFocus=kind==='ack'&&document.activeElement===$('ack');
  stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',display=source!=='torch',listening=kind==='receive'||kind==='ack';
  if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;$('liveAttemptNote').textContent='';$('liveAttemptText').hidden=true;$('liveAttemptText').value='';}
- if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false}
+ if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false;txBitsTail=''}
  phase='opening';status=listening||!display?23:18;render();
  if(moveAckFocus&&!document.hidden)$('go').focus({preventScroll:true});
  try{
@@ -507,13 +641,20 @@ async function start(kind){
      const _sel2=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn; const clock=(!screen||torchMode)?timing:(_sel2==='turbo'?screenTiming('turbo'):_sel2==='fast'?screenTiming('fast'):_sel2==='stable'?screenTiming('stable'):(document.getElementById('stableTiming')?.checked?screenTiming('stable'):screenPassTiming(data.length,pass))),passStart=performance.now();
      const passChunks=screen && pass%3===0 ? screenPackets(data,tag) : widths;
      let sent=0;const count=passChunks.reduce((sum,chunk)=>sum+chunk.length,0);
-     for(const chunk of passChunks){
+     for(let ci=0;ci<passChunks.length;ci++){
+       const chunk=passChunks[ci];
        await light(false);await sleep(turboMode==='turbo'?120:500);
        for(const symbol of chunk){
          await light(true,screen||dual?symbol:0);
          await sleep(dual?DUAL_ON:screen?clock[0]:mono?symbol[0]:symbol);await light(false);
          if(id!==serial)return;
          sent++;txProgress={sent,count,pass,previousSeconds};
+         const perChunk=Math.max(1,Math.round(count/passChunks.length));
+         const bytesDone=mono
+           ? Math.max(0,Math.min(data.length,Math.floor(sent/8)-5))
+           : Math.min(data.length,ci*SCREEN_CHUNK+Math.max(0,Math.min(SCREEN_CHUNK,Math.floor((sent-ci*perChunk-42)/4))));
+         const bitText=mono?String(symbol[0]===MONO_UNIT?0:1):(symbol&3).toString(2).padStart(2,'0');
+         paintTxLive(pass,sent,count,bytesDone,data.length,mono,bitText);
          progress=lang==='ko'?pass+'회 · '+Math.round(100*sent/count)+'%':'pass '+pass+' · '+Math.round(100*sent/count)+'%';
          if(!replying&&sent===count&&!completedPass){completedPass=true;render()}else paintStage();
          await sleep(dual?DUAL_OFF:screen?clock[1]:mono?symbol[1]:UNIT);
@@ -539,6 +680,19 @@ $('cameraFacing').onchange=()=>{
 };
 for(const source of ['screen','mono','dual','torch'])$('source').add(new Option('',source));
 $('restart').onclick=()=>{clearResume();start('receive')};
+$('fsStop').onclick=()=>{if(['sending','replying'].includes(phase))$('go').onclick()};
+$('exposure').onclick=async()=>{
+ const note=$('exposureNote'),track=stream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.()||{};
+ if(!track||!caps.exposureCompensation){note.textContent=lang==='ko'?'이 브라우저는 노출 조절을 지원하지 않아요.':'Exposure control is unavailable here.';return}
+ try{
+   const range=caps.exposureCompensation;
+   const current=Number.isFinite(track.getSettings?.().exposureCompensation)?track.getSettings().exposureCompensation:0;
+   const span=Math.max(1,range.max-range.min),step=Math.max(1,Math.round(span*.12));
+   const next=Math.max(range.min,current-step);
+   await track.applyConstraints({advanced:[{exposureCompensation:next}]});
+   note.textContent=(lang==='ko'?'노출 ':'exposure ')+next+(next<=range.min?(lang==='ko'?' (최소)':' (min)'):'');
+ }catch{note.textContent=lang==='ko'?'노출을 바꿀 수 없어요.':'Could not change exposure.'}
+};
 $('go').onclick=()=>{
  if(phase==='paused'){start('receive');return}
  if(activeKind==='receive'&&['listen','opening','arming'].includes(phase)){pauseReceive();return}

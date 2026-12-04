@@ -100,8 +100,8 @@ class OpticalTracker {
     if(optical?.period && !best?.color && !best?.c.receiving)return optical;
     if(!best)return {};
     const c=best.c;
-    if(best.color)return {x:c.x,y:c.y,contrast:Math.round(c.contrast||0),activity:true,locked:true,sync:0,bytes:best.color.decoder.frame?.length||0,rgb:c.rgb};
-    return {x:c.x,y:c.y,contrast:Math.round(c.contrast||0),activity:(c.contrast||0)>12,locked:c.receiving,sync:c.sync,bytes:c.decoder.frame?.length||0,level:c.level,rgb:c.rgb};
+    if(best.color)return {x:c.x,y:c.y,contrast:Math.round(c.contrast||0),activity:true,locked:true,sync:0,bytes:best.color.decoder.frame?.length||0,rgb:c.rgb,live:monoLive(best.color.decoder)};
+    return {x:c.x,y:c.y,contrast:Math.round(c.contrast||0),activity:(c.contrast||0)>12,locked:c.receiving,sync:c.sync,bytes:c.decoder.frame?.length||0,level:c.level,rgb:c.rgb,live:monoLive(c.decoder)};
   }
 }
 
@@ -132,8 +132,12 @@ class ColorChannel {
   }
 }
 
-function readOpticalFrame(receiver,gray,time,pixels,packets=[]){
-  for(const packet of packets){
+// Live view for the pulse reader: the bytes it has collected so far.
+function monoLive(decoder){
+  if(!decoder||!decoder.frame)return null;
+  return {bytes:decoder.frame.slice(0,22),symbols:[],bits:decoder.bits||0,partialByte:decoder.byte||0,corrected:!!decoder.corrected};
+}
+function readOpticalFrame(receiver,gray,time,pixels,packets=[]){  for(const packet of packets){
     const result=receiver.screen.collect(packet,time);
     if(result.message!==undefined)return {...result,screen:true};
   }

@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000"><title>Luma Link</title><meta name="app-version" content="minimal-1">
-<link rel="stylesheet" href="style.css?v=minimal-1">
+<meta name="theme-color" content="#000000"><title>Luma Link</title><meta name="app-version" content="layout-2">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css?v=layout-2">
 </head>
 <body data-mode="tx" data-phase="idle">
 <header><strong class="brand"><span class="brand-text">Luma Link<small>Optical message transfer</small></span></strong><button id="lang" type="button"></button></header>
-<main>
+
+<main class="layout">
+<section class="col col-control">
 <nav aria-label="Mode"><button id="tx" type="button" aria-pressed="true">Send</button><button id="rx" type="button" aria-pressed="false">Receive</button></nav>
 
 <section class="stage" aria-labelledby="status">
@@ -16,44 +19,17 @@
 <progress id="transferProgress" max="22" value="0" hidden></progress>
 </section>
 
-<div class="receive-ready" aria-hidden="true"><div class="scanner-cta"><p>Point the camera at the flashing light</p></div></div>
-
-<div id="cameraPick" class="camera-pick" hidden>
-<div class="camera-option"><label id="cameraFacingLabel" for="cameraFacing">Camera</label>
-<select id="cameraFacing" aria-describedby="cameraFacingNote"><option value="environment">Rear</option><option value="user">Front</option></select></div>
-<div class="camera-option"><label id="cameraRateLabel" for="cameraRate">Preferred FPS</label>
-<select id="cameraRate" aria-describedby="cameraRateNote"></select></div>
-<small id="cameraFacingNote" role="status" hidden></small>
-<small id="cameraRateNote">Applies next time the camera starts.</small>
-</div>
-
-<section id="viewer" tabindex="0" role="button" hidden>
-<video playsinline muted></video><canvas id="mark" aria-hidden="true"></canvas>
-<div class="scan-overlay" aria-hidden="true">
-<div class="scan-corners"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
-<div class="scan-cross"><i></i><i></i></div>
-<div class="scan-line"></div>
-<div class="scan-pulse"></div>
-</div>
+<section id="livePanel" class="live card" hidden aria-live="off">
+<div class="live-top"><span id="liveTitle" class="live-title"></span><span id="liveSignal" class="live-signal"><i id="liveSwatch"></i><b id="liveLevel">\u2014</b></span></div>
+<div class="live-row"><span id="liveRgb" class="live-rgb">R \u2014 · G \u2014 · B \u2014 · L \u2014</span><span id="liveBadge" class="live-badge">\u2014</span></div>
+<div class="live-stages" id="liveStages"><span data-stage="sync">SYNC</span><span data-stage="header">HEADER</span><span data-stage="data">DATA</span><span data-stage="fec">FEC·CRC</span></div>
+<div class="live-bits"><span id="liveBits">·</span></div>
+<div class="live-text" id="liveText"><span class="live-empty">·</span></div>
 </section>
-
-<div id="vision" hidden>
-<div class="camera-tools"><p id="signal" aria-live="off"></p><button id="autoArea" type="button"></button></div>
-<p id="aim"></p>
-<div id="stableMode" class="stable-mode"><span id="stableTimingLabel">Stable mode (200/160ms)</span><label class="switch"><input type="checkbox" id="stableTiming"><span class="track"><span class="thumb"></span></span></label></div>
-<details id="diagnostics"><summary><span id="diagnosticTitle"></span><span id="fpsBrief"></span></summary>
-<div class="diagnostic-body"><div class="vision-controls"><button id="showMask" type="button" aria-pressed="false"></button></div>
-<p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="Observed brightness"></canvas>
-<div id="liveAttemptTools" hidden><button id="copyLiveAttempt" type="button"></button><p id="liveAttemptNote" role="status"></p><textarea id="liveAttemptText" readonly hidden></textarea></div></div>
-</details>
-</div>
-
-<section id="attemptTools" hidden><button id="copyAttempt" type="button"></button><p id="attemptNote" role="status"></p><textarea id="attemptText" readonly hidden></textarea></section>
-<div id="lamp" aria-hidden="true" hidden><i></i><i></i></div>
 
 <section id="editor" class="card">
 <label id="label" for="msg">Message</label>
-<textarea id="msg" aria-describedby="count" maxlength="64" rows="3" spellcheck="false" placeholder="Type a message"></textarea>
+<textarea id="msg" aria-describedby="count" maxlength="64" rows="2" spellcheck="false" placeholder="Type a message"></textarea>
 <div class="editor-foot">
 <div class="chips" aria-label="Test message">
 <button type="button" class="chip" data-chip="ABC">ABC</button>
@@ -68,11 +44,11 @@
 <div class="mode-toggle">
 <span class="mode-label">Transfer speed</span>
 <div class="seg" role="group" aria-label="Transfer mode">
-<button type="button" class="seg-btn active" data-mode-btn="turbo">35ms Turbo</button>
-<button type="button" class="seg-btn" data-mode-btn="fast">65ms Fast</button>
-<button type="button" class="seg-btn" data-mode-btn="stable">130ms Safe</button>
+<button type="button" class="seg-btn" data-mode-btn="turbo">35 Turbo</button>
+<button type="button" class="seg-btn" data-mode-btn="fast">65 Fast</button>
+<button type="button" class="seg-btn active" data-mode-btn="stable">130 Safe</button>
 </div>
-<p class="mode-hint" id="modeHint">35ms Turbo · 4-Level modulation · FEC</p>
+<p class="mode-hint" id="modeHint">130ms Safe · works with 30fps cameras</p>
 <p id="turboEstimate" aria-live="polite"></p>
 <p id="rxSpeed" aria-live="polite"></p>
 </div>
@@ -87,21 +63,67 @@
 <p id="received" tabindex="-1"></p><p id="recovered" hidden></p><p id="copyNote" role="status"></p>
 </section>
 
+<section id="attemptTools" hidden><button id="copyAttempt" type="button"></button><p id="attemptNote" role="status"></p><textarea id="attemptText" readonly hidden></textarea></section>
+</section>
+
+<section class="col col-visual" id="visual">
+<div class="visual-bar"><span id="visualLabel"></span><button id="fsBtn" type="button" aria-pressed="false">전체화면</button></div>
+
+<div id="cameraPick" class="camera-pick" hidden>
+<div class="camera-option"><label id="cameraFacingLabel" for="cameraFacing">Camera</label>
+<select id="cameraFacing" aria-describedby="cameraFacingNote"><option value="environment">Rear</option><option value="user">Front</option></select></div>
+<div class="camera-option"><label id="cameraRateLabel" for="cameraRate">Preferred FPS</label>
+<select id="cameraRate" aria-describedby="cameraRateNote"></select></div>
+<small id="cameraFacingNote" role="status" hidden></small>
+<small id="cameraRateNote">Applies next time the camera starts.</small>
+</div>
+
+<div id="viewer" tabindex="0" role="button" hidden>
+<video playsinline muted></video><canvas id="mark" aria-hidden="true"></canvas>
+<div class="scan-overlay" aria-hidden="true">
+<div class="scan-corners"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
+<div class="scan-cross"><i></i><i></i></div>
+<div class="scan-line"></div>
+</div>
+</div>
+
+<div id="vision" hidden>
+<div class="camera-tools"><p id="signal" aria-live="off"></p><button id="autoArea" type="button"></button></div>
+<div class="camera-tools"><button id="exposure" type="button">노출 낮추기</button><span id="exposureNote" role="status"></span></div>
+<p id="aim"></p>
+<div id="stableMode" class="stable-mode"><span id="stableTimingLabel">Stable mode (200/160ms)</span><label class="switch"><input type="checkbox" id="stableTiming"><span class="track"><span class="thumb"></span></span></label></div>
+<details id="diagnostics"><summary><span id="diagnosticTitle"></span><span id="fpsBrief"></span></summary>
+<div class="diagnostic-body"><div class="vision-controls"><button id="showMask" type="button" aria-pressed="false"></button></div>
+<p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="Observed brightness"></canvas>
+<div id="liveAttemptTools" hidden><button id="copyLiveAttempt" type="button"></button><p id="liveAttemptNote" role="status"></p><textarea id="liveAttemptText" readonly hidden></textarea></div></div>
+</details>
+</div>
+
+<div id="lampBox" class="lamp-box" hidden>
+<div id="lamp" aria-hidden="true" hidden><i></i><i></i></div>
+<div class="lamp-hud" aria-hidden="true"><span id="fsMeta"></span></div>
+<div class="fs-controls"><button id="fsExit" type="button">나오기</button><button id="fsStop" type="button">전송 중지</button></div>
+</div>
+<div id="txLive" class="tx-live" hidden>
+<span id="txCount" class="tx-count"></span><span id="txBits" class="tx-bits"></span>
+</div>
+</section>
 </main>
+
 <footer class="dock"><div class="dock-inner"><button id="restart" type="button" hidden></button><button id="go" type="button" class="primary"></button><button id="ack" type="button" hidden></button></div></footer>
-<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=mono-1"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=turbo-1"></script><script src="calibration.js?v=turbo-1"></script><script src="glow.js?v=turbo-1"></script><script src="capture.js?v=receipt-2"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="app.js?v=turbo-1"></script>
+
+<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=mono-1"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=turbo-1"></script><script src="calibration.js?v=turbo-1"></script><script src="glow.js?v=turbo-1"></script><script src="capture.js?v=receipt-2"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="app.js?v=layout-2"></script>
 <script>
 (function(){
 'use strict';
-// View-only wiring for the transfer-speed segments, quick-message chips and the
-// status banner. Nothing here drives the transfer engine; app.js reads the
-// .active segment and the #stableTiming checkbox.
+// View-only wiring: speed segments, quick chips, status badge and the
+// fullscreen stage. Nothing here drives the transfer engine.
 var segBtns=document.querySelectorAll('[data-mode-btn]'),
     stable=document.getElementById('stableTiming'),
     hint=document.getElementById('modeHint');
-var HINT={turbo:'35ms Turbo \u00b7 4-Level modulation \u00b7 FEC',fast:'65ms Fast \u00b7 Bright environments',stable:'130ms Safe \u00b7 Resistant to movement'};
+var HINT={turbo:'35ms Turbo \u00b7 needs a 60fps camera',fast:'65ms Fast \u00b7 needs a 60fps camera',stable:'130ms Safe \u00b7 works with 30fps cameras'};
 var syncing=false;
-function paintSeg(mode){ segBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.modeBtn===mode); }); if(hint) hint.textContent=HINT[mode]||HINT.turbo; }
+function paintSeg(mode){ segBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.modeBtn===mode); }); if(hint) hint.textContent=HINT[mode]||HINT.stable; }
 function setSeg(mode){
   syncing=true;
   try{
@@ -114,11 +136,9 @@ segBtns.forEach(function(b){ b.addEventListener('click', function(){ setSeg(b.da
 if(stable){ stable.addEventListener('change', function(){ if(syncing) return; setSegVisual(stable.checked?'stable':'turbo'); }); }
 
 // Status banner: mirrors body[data-phase] and the #status text into a small
-// badge and orb. The observers watch only what the banner reads (two body
-// attributes and the #status text node), the write is skipped when the label
-// did not change, and a re-entrancy flag keeps the banner's own DOM writes from
-// re-entering this function, so the banner can never feed the observer back
-// into itself.
+// badge and orb. Observers watch only what the banner reads, the write is
+// skipped when the label did not change, and a re-entrancy flag keeps the
+// banner's own DOM writes from re-entering this function.
 var badge=document.getElementById('statusBadge'),
     orb=document.getElementById('statusOrb'),
     statusEl=document.getElementById('status');
@@ -167,11 +187,11 @@ if(sourceEl){
   sourceEl.addEventListener('change', function(){
     if(this.value==='torch'){
       setSeg('stable');
-      if(hint) hint.textContent='Flashlight: 35ms Turbo is screen-only \u2014 auto-set to 130ms Safe';
+      if(hint) hint.textContent='Flashlight: screen-only timings \u2014 auto-set to 130ms Safe';
     } else {
       syncing=true;
       try{ if(stable) stable.checked=false; } finally { syncing=false; }
-      paintSeg('turbo');
+      paintSeg('stable');
     }
   });
 }
@@ -185,6 +205,56 @@ document.querySelectorAll('.chip').forEach(function(b){
     t.focus();
   });
 });
+
+// Fullscreen optical stage. Element fullscreen where it works, a fixed overlay
+// class where the browser has no Fullscreen API (iPhone Safari, some tablets).
+var visual=document.getElementById('visual'), fsBtn=document.getElementById('fsBtn'),
+    fsExit=document.getElementById('fsExit'), lampBox=document.getElementById('lampBox'),
+    lampEl=document.getElementById('lamp');
+var fsState=false;
+window.lumaFullscreen=function(){ return fsState };
+function resizeLamp(){
+  if(!lampEl||!lampBox||lampEl.hidden) return;
+  var r=lampBox.getBoundingClientRect();
+  var box=Math.min(Math.max(0,r.width-24),Math.max(0,r.height-24));
+  var size=Math.max(96,Math.floor(box));
+  if(lampEl.dataset.size!==String(size)){
+    lampEl.dataset.size=String(size);
+    lampEl.style.width=size+'px';
+    lampEl.style.height=size+'px';
+  }
+}
+function paintFs(){
+  var on=!!fsState;
+  document.body.classList.toggle('is-fullscreen',on);
+  visual.classList.toggle('is-fs',on&&!document.fullscreenElement);
+  if(fsBtn) fsBtn.setAttribute('aria-pressed',String(on));
+  resizeLamp();
+}
+function enterFs(){
+  fsState=true;
+  paintFs();
+  if(visual.requestFullscreen){
+    visual.requestFullscreen({navigationUI:'hide'}).then(paintFs,function(){ paintFs(); });
+  }
+}
+function exitFs(){
+  fsState=false;
+  if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen().catch(function(){});
+  paintFs();
+}
+if(fsBtn) fsBtn.addEventListener('click', function(){ if(fsState) exitFs(); else enterFs(); });
+if(fsExit) fsExit.addEventListener('click', exitFs);
+document.addEventListener('fullscreenchange', function(){
+  if(document.fullscreenElement===visual) fsState=true;
+  else if(!document.fullscreenElement&&fsState) fsState=false;
+  paintFs();
+});
+window.lumaExitFullscreen=exitFs;
+window.lumaResizeLamp=resizeLamp;
+if(typeof ResizeObserver==='function') new ResizeObserver(resizeLamp).observe(lampBox);
+window.addEventListener('orientationchange',function(){ setTimeout(resizeLamp,120) });
+resizeLamp();
 })();
 </script>
 </body></html>
