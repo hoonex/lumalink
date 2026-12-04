@@ -50,3 +50,19 @@ Run `node scripts/test-camera-transition.cjs` from the repository root (eight pa
 In the combined data case, the three misses acquired packet lock but did not produce a valid output within the single pass. The five successful decodes took 17.60–17.68 s from fixture start (including about 0.45–0.57 s before transmission), versus 14.06–14.19 s for all eight baseline samples. There were no incorrect outputs; the no-transmission control produced none across eight seeds. The gap and framing changes were combined, so this test cannot isolate their individual contribution. Neither receipts nor the long multi-part case are covered here.
 
 One composed startup constraint request can preserve existing track settings in an API mock, but a JavaScript timeout cannot cancel a still-pending request. An actual late change could still occur during a packet. The decoder test shows a reason not to enable that behavior without further checks; it does not show how often physical cameras reconfigure, or that a frame-rate change by itself causes misses. Camera startup logic and FPS options remain unchanged.
+
+#### Separate the incoming frame gap from the shift in the light
+
+The follow-up `node scripts/test-camera-transition-factors.cjs` uses eight paired deterministic seeds with the same rate-switch time, background, jitter, and per-frame noise stream. In the gap cases the same source frames are generated but not submitted. The gap starts 3,060 ms into transmission; the actual interval between the last and next usable camera samples is measured, not assumed. The geometry factor combines a centroid shift and smaller footprint and does not separate those two changes.
+
+| Synthetic data case | Exact messages | Incorrect messages |
+| --- | ---: | ---: |
+| Unchanged reference | 8/8 | 0 |
+| 30→60 fps only | 8/8 | 0 |
+| 30→60 fps and gap only | 8/8 | 0 |
+| 30→60 fps and geometry only | 6/8 | 0 |
+| 30→60 fps with both | 5/8 | 0 |
+
+The gap alone delayed recovery locally but did not prevent exact output in these eight paired runs. With the shift and smaller footprint, two runs reached packet lock and failed to decode, even though no camera frames were intentionally skipped. This justifies prioritizing decoder reacquisition under changing framing before changing live camera rate. It does not prove that crop changes caused a user's failure or quantify a real phone's range. No transmitted cadence or production setting was changed.
+
+At the transition, camera sample gaps actually measured 159–201 ms when frames were omitted and 30–36 ms without omitted frames. The gap-only arm added 3.51–3.53 s of decode time versus its corresponding rate-only run. Three no-transmission controls (24 trials total) had no output. All numbers here are synthetic, not device measurements.
