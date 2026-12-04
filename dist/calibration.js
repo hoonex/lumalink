@@ -94,7 +94,7 @@ class CalibratedScreenReader {
     if(tail.length<5)return;
     const gaps=tail.slice(1).map((pulse,i)=>pulse.time-tail[i].time);
     const period=gaps.slice().sort((a,b)=>a-b)[2];
-    const regular=period>=135 && period<=575 &&
+    const regular=period>=30 && period<=575 &&
       gaps.every(gap=>Math.abs(gap-period)<=Math.max(45,period*.25));
     if(!regular){this.period=0;return}
     // Retain an established clock across runs of identical data symbols.
@@ -136,7 +136,7 @@ class CalibratedScreenReader {
       const header=head.reduce((v,p)=>(v<<2)|p.symbol,0);
       const period=(time-head[0].time)/3;
       if((header===0xd3 || (header>=0xe1 && header<=0xe8)) &&
-        period>=135 && period<=575 && head.slice(1).every((p,i)=>
+        period>=30 && period<=575 && head.slice(1).every((p,i)=>
           Math.abs(p.time-head[i].time-period)<=Math.max(44,period*.25))){
         active.push({bytes:[header],length:header===0xd3?22:11+header-0xe0,
           period,last:time,parts:0,byte:0});
@@ -157,7 +157,7 @@ class CalibratedScreenReader {
     const header=head.reduce((v,p)=>(v<<2)|p.symbol,0);
     if(header!==0xd3 && (header<0xe1 || header>0xe8))return;
     const period=(last-head[0].time)/3;
-    if(period<135 || period>575 || head.slice(1).some((p,i)=>
+    if(period<30 || period>575 || head.slice(1).some((p,i)=>
       Math.abs(p.time-head[i].time-period)>Math.max(44,period*.25)))return;
     const suffix=pulses.slice(-7,-4);
     const exactSuffix=suffix.every((p,i)=>p.symbol===SCREEN_STRONG_SYNC[7+i] &&
