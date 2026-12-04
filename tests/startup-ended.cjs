@@ -36,9 +36,10 @@ const create=new Function('fx',`
 `);
 const check=[];
 (async()=>{
- for(const k of ['receive','ack']) for(const ended of ['already','rate','play','wake','focus','scanning']){
+ for(const k of ['receive','ack']) for(const ended of ['already','rate','play','wake','wake-reject','focus','scanning']){
   const get=deferred(), gate=deferred();
-  const t=create({get, ...(ended==='already'||ended==='scanning' ? {} : {[ended]:gate})});
+  const wakePending=ended==='wake'||ended==='wake-reject';
+  const t=create({get, ...(ended==='already'||ended==='scanning' ? {} : {[wakePending?'wake':ended]:gate})});
   if(ended==='already')t.track.end();
   if(k==='ack')t.seed();
   const p=k==='ack'?t.tapAck():t.receive(); get.resolve(t.media);
@@ -46,14 +47,15 @@ const check=[];
   if(ended==='scanning')await p;else await flush();
   if(ended!=='already')t.track.end();
   const beforeRelease=t.state();
-  if(ended!=='already' && ended!=='scanning')gate.resolve(ended==='wake'?{release:async()=>{releases++}}:undefined);
-  await p;
+  if(ended==='wake-reject')gate.reject(new Error('wake request rejected after disconnect'));
+  else if(ended!=='already' && ended!=='scanning')gate.resolve(ended==='wake'?{release:async()=>{releases++}}:undefined);
+  await p;await flush();
   const s=t.state();
-  const good=s.scans===(ended==='scanning'?1:0)&&s.title==='카메라 연결이 끊겼어요.'&&!s.streamed&&s.trackStops===1
-    &&(ended!=='wake'||releases===1)&&(ended==='already'||beforeRelease.phase===(k==='receive'?'paused':'sent'))
+  const good=s.scans===(ended==='scanning'||wakePending?1:0)&&s.scans===beforeRelease.scans&&s.title==='카메라 연결이 끊겼어요.'&&!s.streamed&&s.trackStops===1
+    &&(!wakePending||releases===(ended==='wake'?1:0))&&(ended==='already'||beforeRelease.phase===(k==='receive'?'paused':'sent'))
     &&(k==='receive'?s.phase==='paused'&&s.outcome==='camera disconnected':s.phase==='sent'&&s.sameTag&&s.focus==='ack'&&!s.ackHidden);
   check.push({k,ended,good,scans:s.scans,phase:s.phase,outcome:s.outcome,streamed:s.streamed,releases,trackStops:s.trackStops,title:s.title});
  }
  console.table(check);
- assert.equal(check.filter(x=>x.good).length,12);
+ assert.equal(check.filter(x=>x.good).length,14);
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -72,11 +72,12 @@ const assertReady=(t,title='확인 신호 대기')=>{
   const {get,t}=make();const run=t.tapAck();get.resolve(t.media);await run;t.beginListen();
   t.track.handlers.ended();assert.equal(assertReady(t,'카메라 연결이 끊겼어요.').trackStops,1);
  }
- // A canceled opening with a pending wake lock cannot resume scanning.
+ // A pending optional wake lock does not block arming or restart a stopped session.
  {
   const wake=deferred();const {get,t}=make({wake});const run=t.tapAck();get.resolve(t.media);await flush();
-  t.go();let releases=0;wake.resolve({release:async()=>{releases++}});await run;
-  const ready=assertReady(t);assert.equal(ready.scans,0);assert.equal(ready.trackStops,1);assert.equal(releases,1);
+  await run;assert.equal(t.state().scans,1);
+  t.go();let releases=0;wake.resolve({release:async()=>{releases++}});await flush();
+  const ready=assertReady(t);assert.equal(ready.scans,1);assert.equal(ready.trackStops,1);assert.equal(releases,1);
  }
  // Preserve current non-receipt behavior: just completing TX is not a valid receipt or ACK attempt.
  {

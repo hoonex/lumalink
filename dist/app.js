@@ -425,7 +425,10 @@ async function start(kind){
      track=await openCamera(id,listening?preferredFacing(savedFacing,kind==='ack'):'environment',listening,onEnded);
      if(id!==serial)return;
    }
-   if(listening){await holdScreen(id);if(id!==serial)return;await prepareContinuousFocus(track,id);if(id!==serial)return;if(kind==='receive')attemptLog.mark('camera',performance.now());
+   if(listening){
+     // An optional screen wake lock must not block an already playable camera.
+     void holdScreen(id);
+     await prepareContinuousFocus(track,id);if(id!==serial)return;if(kind==='receive')attemptLog.mark('camera',performance.now());
    phase='arming';status=40;render();scan(id,kind==='ack');return}
    if(track&&!track.getCapabilities?.().torch)throw Error('torch');
    async function light(on,color){
