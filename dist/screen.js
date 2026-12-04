@@ -383,6 +383,22 @@ class ScreenTracker {
         prepareBlob(blob);
         if(blob.peak>=8){distance=score;match=blob}
       }
+      // Only bridge when a locked reader has no ordinary match and just one plausible jump.
+      if(!match&&track.reader.frame&&now-track.seen<=390){
+        let jump=null;
+        let ambiguous=false;
+        for(const blob of blobs){
+          if(used.has(blob)||blob.changed<.5)continue;
+          const d=Math.hypot(blob.x-track.x-(track.vx||0)*elapsed,blob.y-track.y-(track.vy||0)*elapsed);
+          const ratio=blob.area/track.area;
+          if(d<gate||d>=Math.min(.22,gate+.045)||ratio<.33||ratio>2.5)continue;
+          prepareBlob(blob);
+          if(blob.peak<Math.max(12,Math.min(35,track.peak*.22)))continue;
+          if(jump){ambiguous=true;break}
+          jump=blob;
+        }
+        if(!ambiguous)match=jump;
+      }
       let packet;
       if(match){
         used.add(match);

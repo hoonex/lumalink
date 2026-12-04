@@ -205,7 +205,7 @@ function scan(id,ackOnly){
    begin();
  }
  try{
-   const worker=decoderWorker=new Worker('decoder-worker.js?v=resume-2');
+   const worker=decoderWorker=new Worker('decoder-worker.js?v=track-bridge-1');
    worker.onerror=event=>{event.preventDefault();if(id===serial&&decoderWorker===worker)useLocal()};
    worker.onmessage=event=>{
      if(id!==serial||decoderWorker!==worker)return;

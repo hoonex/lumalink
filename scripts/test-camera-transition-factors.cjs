@@ -4,6 +4,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const nominal={fps:30,service:17,size:7,jitter:3,move:1,noise:2};
 const switchOnly={...nominal,transition:3060};
 const cases={baseline:nominal,switchOnly, gapOnly:{...switchOnly,gap:true}, geometryOnly:{...switchOnly,geometry:true}, combined:{...switchOnly,gap:true,geometry:true}, emptyGap:{...switchOnly,gap:true,empty:true}, emptyGeometry:{...switchOnly,geometry:true,empty:true}, emptyCombined:{...switchOnly,gap:true,geometry:true,empty:true}};
+const extra={
+  west:{...switchOnly,geometry:true,jumpX:-7,jumpY:3},
+  south:{...switchOnly,geometry:true,jumpX:2,jumpY:5},
+  smallAmbient:{...switchOnly,geometry:true,ambient:true,size:5,move:2,gain:.63,jumpX:5,jumpY:-3,shrink:1},
+  nearbyFalse:{...switchOnly,geometry:true,empty:true,ambient:true,jumpX:5,jumpY:3},
+};
 function sourceAt(dir){
  return ['codec','tracker','fec','screen','calibration','capture'].map(f=>fs.readFileSync(path.join(dir,f+'.js'),'utf8')).join('\n')
  .replace('const WIDTH = 160, HEIGHT = 120;', 'const WIDTH = 56, HEIGHT = 42;');
@@ -44,8 +50,8 @@ function run(opt,seed,candidate){
     const edgeGain=Math.max(0,Math.min(1,(inSlot+9)/21,(130-inSlot)/24));
     const gain=(opt.gain||.78)*(opt.ambient?(.76+.24*Math.cos(t/950+seed)):.96);
     const bg=opt.ambient?Math.round(19*Math.sin(t*2*Math.PI*.053)+11*Math.sin(t/750)):0;
-    const cx=Math.round(21+seed%4+(shifted?6:0)+opt.move*Math.sin(t/830+seed)),cy=Math.round(19+(shifted?-3:0)+opt.move*.7*Math.cos(t/630+seed));
-    const target=(opt.size-(shifted?2:0))/2;
+    const cx=Math.round(21+seed%4+(shifted?(opt.jumpX??6):0)+opt.move*Math.sin(t/830+seed)),cy=Math.round(19+(shifted?(opt.jumpY??-3):0)+opt.move*.7*Math.cos(t/630+seed));
+    const target=(opt.size-(shifted?(opt.shrink??2):0))/2;
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
       const at=(y*nx+x)*4,noise=Math.round((random()-.5)*2*(opt.noise||0));
       const dx=Math.abs(x-cx),dy=Math.abs(y-cy);
@@ -78,7 +84,7 @@ function run(opt,seed,candidate){
 function evaluate(dir,opt,seed,queued){
  return vm.runInNewContext(sourceAt(dir)+'\n('+run.toString()+')('+JSON.stringify(opt)+','+seed+','+queued+')',{TextEncoder,TextDecoder});
 }
-for(const [name,opt] of Object.entries(cases)){
+for(const [name,opt] of Object.entries(process.env.LUMA_HOLDOUT==='1'?extra:cases)){
  if(process.env.LUMA_SCENARIO&&process.env.LUMA_SCENARIO!==name)continue;
  const runs=Number(process.env.LUMA_RUNS||8), stats={correct:0,wrong:0,stages:[0,0,0,0,0],receivedAtMs:[],bySeed:[]};
  for(let seed=1;seed<=runs;seed++){
@@ -89,7 +95,7 @@ for(const [name,opt] of Object.entries(cases)){
    stats.bySeed.push({seed,stage:trial.stage,ms:trial.result?Math.round(trial.result.at):null,gapMs:trial.inputGapAcrossTransition===null?null:Math.round(trial.inputGapAcrossTransition*100)/100,maxGapMs:Math.round(trial.maxInputGap*100)/100});
  }
  assert.equal(stats.wrong,0,name);
- if(name==='baseline')assert.equal(stats.correct,runs);
+ if(name==='baseline'||process.env.LUMA_REQUIRE_EXACT==='1'&&!opt.empty)assert.equal(stats.correct,runs,name);
  if(opt.empty)assert.equal(stats.correct,0);
  if(opt.transition!==undefined)for(const r of stats.bySeed){
    assert(Number.isFinite(r.gapMs), name);

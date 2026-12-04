@@ -66,3 +66,20 @@ The follow-up `node scripts/test-camera-transition-factors.cjs` uses eight paire
 The gap alone delayed recovery locally but did not prevent exact output in these eight paired runs. With the shift and smaller footprint, two runs reached packet lock and failed to decode, even though no camera frames were intentionally skipped. This justifies prioritizing decoder reacquisition under changing framing before changing live camera rate. It does not prove that crop changes caused a user's failure or quantify a real phone's range. No transmitted cadence or production setting was changed.
 
 At the transition, camera sample gaps actually measured 159–201 ms when frames were omitted and 30–36 ms without omitted frames. The gap-only arm added 3.51–3.53 s of decode time versus its corresponding rate-only run. Three no-transmission controls (24 trials total) had no output. All numbers here are synthetic, not device measurements.
+
+#### Bridge one short jump after four-color packet lock
+
+After separating the geometry factors, the same eight v49 seeds produced the same misses and recovery times from the position shift alone as from shift plus a smaller footprint. Shrinking 7→5 pixels without shifting kept 8/8 correct, with or without the gap. No incorrect output occurred in these 32 follow-up signal trials.
+
+The candidate applies only after synchronization when there is no ordinary match. It follows at most one new, nearby, changing and sufficiently strong blob compatible with the tracked source size; competing candidates outside the ordinary gate cancel the bridge. The normal search region and packet integrity checks are unchanged. It does not invent an early lock, change sender settings, infer phone distance, or alter monochrome or flashlight modulation.
+
+| Synthetic case | Before | With the short bridge |
+| --- | ---: | ---: |
+| Unchanged reference | 8/8 | 8/8 |
+| Original geometry jump without sample gap | 6/8 | 8/8 |
+| Original geometry jump with sample gap | 5/8 | 8/8 |
+| Alternate westward jump | 1/4 | 2/4 |
+| Alternate downward jump | 2/4 | 4/4 |
+| Smaller, dimmer signal with ambient changes | 4/4 | 4/4 |
+
+No incorrect message in these comparisons; both no-transmission controls produced zero output. Run `LUMA_HOLDOUT=1 LUMA_RUNS=4 node scripts/test-camera-transition-factors.cjs` for the alternate directions, small signal and nearby ambient control. `node tests/payload-jump.cjs` locks in the three previously missed paired seeds for the original combined condition. Pixel footprint and timing are fixture inputs, not handset measurements.
