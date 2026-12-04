@@ -1,0 +1,1424 @@
+[
+  {
+    "family": "clean",
+    "row": 0,
+    "seed": 631000,
+    "phase": 0.11901,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 35,
+    "message": "안녕하세요"
+  },
+  {
+    "family": "clean",
+    "row": 1,
+    "seed": 631127,
+    "phase": 0.29191,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 33,
+    "message": "반갑습니다"
+  },
+  {
+    "family": "clean",
+    "row": 2,
+    "seed": 631254,
+    "phase": 0.46481,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 31,
+    "message": "가나다라마"
+  },
+  {
+    "family": "clean",
+    "row": 3,
+    "seed": 631381,
+    "phase": 0.63771,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 29,
+    "message": "안녕하세요"
+  },
+  {
+    "family": "clean",
+    "row": 4,
+    "seed": 631508,
+    "phase": 0.81061,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 27,
+    "message": "반갑습니다"
+  },
+  {
+    "family": "clean",
+    "row": 5,
+    "seed": 631635,
+    "phase": 0.85685,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 25,
+    "message": "가나다라마"
+  },
+  {
+    "family": "late",
+    "row": 0,
+    "seed": 631561,
+    "phase": 0.03664,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 40,
+    "message": "반갑습니다",
+    "captureAfter": 1616
+  },
+  {
+    "family": "late",
+    "row": 1,
+    "seed": 631688,
+    "phase": 0.0482,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 38,
+    "message": "가나다라마",
+    "captureAfter": 2126
+  },
+  {
+    "family": "late",
+    "row": 2,
+    "seed": 631815,
+    "phase": 0.09142,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 37,
+    "message": "안녕하세요",
+    "captureAfter": 4033
+  },
+  {
+    "family": "late",
+    "row": 3,
+    "seed": 631942,
+    "phase": 0.13465,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 35,
+    "message": "반갑습니다",
+    "captureAfter": 5941
+  },
+  {
+    "family": "late",
+    "row": 4,
+    "seed": 632069,
+    "phase": 0.17787,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 33,
+    "message": "가나다라마",
+    "captureAfter": 7848
+  },
+  {
+    "family": "late",
+    "row": 5,
+    "seed": 632196,
+    "phase": 0.2211,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 31,
+    "message": "안녕하세요",
+    "captureAfter": 9755
+  },
+  {
+    "family": "late",
+    "row": 6,
+    "seed": 632323,
+    "phase": 0.26432,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 29,
+    "message": "반갑습니다",
+    "captureAfter": 11662
+  },
+  {
+    "family": "late",
+    "row": 7,
+    "seed": 632450,
+    "phase": 0.30755,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 27,
+    "message": "가나다라마",
+    "captureAfter": 13569
+  },
+  {
+    "family": "late",
+    "row": 8,
+    "seed": 632577,
+    "phase": 0.35077,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 25,
+    "message": "안녕하세요",
+    "captureAfter": 15476
+  },
+  {
+    "family": "late",
+    "row": 9,
+    "seed": 632704,
+    "phase": 0.394,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 23,
+    "message": "반갑습니다",
+    "captureAfter": 17383
+  },
+  {
+    "family": "late",
+    "row": 10,
+    "seed": 632831,
+    "phase": 0.43722,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 21,
+    "message": "가나다라마",
+    "captureAfter": 19290
+  },
+  {
+    "family": "late",
+    "row": 11,
+    "seed": 632958,
+    "phase": 0.48045,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 19,
+    "message": "안녕하세요",
+    "captureAfter": 21197
+  },
+  {
+    "family": "late",
+    "row": 12,
+    "seed": 633085,
+    "phase": 0.52367,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 17,
+    "message": "반갑습니다",
+    "captureAfter": 23104
+  },
+  {
+    "family": "late",
+    "row": 13,
+    "seed": 633212,
+    "phase": 0.5669,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 15,
+    "message": "가나다라마",
+    "captureAfter": 25012
+  },
+  {
+    "family": "late",
+    "row": 14,
+    "seed": 633339,
+    "phase": 0.61012,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 13,
+    "message": "안녕하세요",
+    "captureAfter": 26919
+  },
+  {
+    "family": "late",
+    "row": 15,
+    "seed": 633466,
+    "phase": 0.65335,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 11,
+    "message": "반갑습니다",
+    "captureAfter": 28826
+  },
+  {
+    "family": "late",
+    "row": 16,
+    "seed": 633593,
+    "phase": 0.69657,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 9,
+    "message": "가나다라마",
+    "captureAfter": 30733
+  },
+  {
+    "family": "late",
+    "row": 17,
+    "seed": 633720,
+    "phase": 0.7398,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 7,
+    "message": "안녕하세요",
+    "captureAfter": 32640
+  },
+  {
+    "family": "late",
+    "row": 18,
+    "seed": 633847,
+    "phase": 0.78303,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 5,
+    "message": "반갑습니다",
+    "captureAfter": 34547
+  },
+  {
+    "family": "late",
+    "row": 19,
+    "seed": 633974,
+    "phase": 0.82625,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 3,
+    "message": "가나다라마",
+    "captureAfter": 36454
+  },
+  {
+    "family": "late",
+    "row": 20,
+    "seed": 634101,
+    "phase": 0.86948,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 1,
+    "message": "안녕하세요",
+    "captureAfter": 38361
+  },
+  {
+    "family": "late",
+    "row": 21,
+    "seed": 634228,
+    "phase": 0.88103,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 46,
+    "message": "반갑습니다",
+    "captureAfter": 38871
+  },
+  {
+    "family": "late",
+    "row": 22,
+    "seed": 634355,
+    "phase": 0.92426,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 44,
+    "message": "가나다라마",
+    "captureAfter": 40778
+  },
+  {
+    "family": "late",
+    "row": 23,
+    "seed": 634482,
+    "phase": 0.96749,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 42,
+    "message": "안녕하세요",
+    "captureAfter": 42685
+  },
+  {
+    "family": "singleBurst",
+    "row": 0,
+    "seed": 632122,
+    "phase": 0.01186,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 46,
+    "message": "가나다라마",
+    "burst": [
+      1126,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 1,
+    "seed": 632249,
+    "phase": 0.05508,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 44,
+    "message": "안녕하세요",
+    "burst": [
+      5233,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 2,
+    "seed": 632376,
+    "phase": 0.09831,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 42,
+    "message": "반갑습니다",
+    "burst": [
+      9339,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 3,
+    "seed": 632503,
+    "phase": 0.14153,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 40,
+    "message": "가나다라마",
+    "burst": [
+      13445,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 4,
+    "seed": 632630,
+    "phase": 0.18476,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 38,
+    "message": "안녕하세요",
+    "burst": [
+      17552,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 5,
+    "seed": 632757,
+    "phase": 0.22798,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 36,
+    "message": "반갑습니다",
+    "burst": [
+      21658,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 6,
+    "seed": 632884,
+    "phase": 0.27121,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 34,
+    "message": "가나다라마",
+    "burst": [
+      25765,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 7,
+    "seed": 633011,
+    "phase": 0.31443,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 32,
+    "message": "안녕하세요",
+    "burst": [
+      29871,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 8,
+    "seed": 633138,
+    "phase": 0.35766,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 30,
+    "message": "반갑습니다",
+    "burst": [
+      33977,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 9,
+    "seed": 633265,
+    "phase": 0.40088,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 28,
+    "message": "가나다라마",
+    "burst": [
+      38084,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 10,
+    "seed": 633392,
+    "phase": 0.44411,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 26,
+    "message": "안녕하세요",
+    "burst": [
+      42190,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 11,
+    "seed": 633519,
+    "phase": 0.48733,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 24,
+    "message": "반갑습니다",
+    "burst": [
+      46297,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 12,
+    "seed": 633646,
+    "phase": 0.53056,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 22,
+    "message": "가나다라마",
+    "burst": [
+      50403,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 13,
+    "seed": 633773,
+    "phase": 0.57378,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 20,
+    "message": "안녕하세요",
+    "burst": [
+      54509,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 14,
+    "seed": 633900,
+    "phase": 0.61701,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 18,
+    "message": "반갑습니다",
+    "burst": [
+      58616,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 15,
+    "seed": 634027,
+    "phase": 0.66023,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 17,
+    "message": "가나다라마",
+    "burst": [
+      62722,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 16,
+    "seed": 634154,
+    "phase": 0.67179,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 15,
+    "message": "안녕하세요",
+    "burst": [
+      63820,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 17,
+    "seed": 634281,
+    "phase": 0.71502,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 13,
+    "message": "반갑습니다",
+    "burst": [
+      67927,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 18,
+    "seed": 634408,
+    "phase": 0.75824,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 11,
+    "message": "가나다라마",
+    "burst": [
+      72033,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 19,
+    "seed": 634535,
+    "phase": 0.80147,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 9,
+    "message": "안녕하세요",
+    "burst": [
+      76140,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 20,
+    "seed": 634662,
+    "phase": 0.84469,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 7,
+    "message": "반갑습니다",
+    "burst": [
+      80246,
+      6000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 21,
+    "seed": 634789,
+    "phase": 0.88792,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 5,
+    "message": "가나다라마",
+    "burst": [
+      84352,
+      18000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 22,
+    "seed": 634916,
+    "phase": 0.93114,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 3,
+    "message": "안녕하세요",
+    "burst": [
+      88459,
+      12000
+    ]
+  },
+  {
+    "family": "singleBurst",
+    "row": 23,
+    "seed": 635043,
+    "phase": 0.97437,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 1,
+    "message": "반갑습니다",
+    "burst": [
+      92565,
+      6000
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 0,
+    "seed": 632683,
+    "phase": 0.01874,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 5,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.018740173805660256,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 1,
+    "seed": 632810,
+    "phase": 0.06197,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 3,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.061965447150093195,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 2,
+    "seed": 632937,
+    "phase": 0.10519,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 1,
+    "message": "가나다라마",
+    "recurrent": [
+      0.10519072049452614,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 3,
+    "seed": 633064,
+    "phase": 0.14842,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 46,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.14841599383895906,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 4,
+    "seed": 633191,
+    "phase": 0.19164,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 44,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.191641267183392,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 5,
+    "seed": 633318,
+    "phase": 0.23487,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 42,
+    "message": "가나다라마",
+    "recurrent": [
+      0.23486654052782494,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 6,
+    "seed": 633445,
+    "phase": 0.27809,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 40,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.27809181387225784,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 7,
+    "seed": 633572,
+    "phase": 0.32132,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 38,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.3213170872166908,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 8,
+    "seed": 633699,
+    "phase": 0.36454,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 36,
+    "message": "가나다라마",
+    "recurrent": [
+      0.3645423605611237,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 9,
+    "seed": 633826,
+    "phase": 0.40777,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 34,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.40776763390555665,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 10,
+    "seed": 633953,
+    "phase": 0.45099,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 32,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.4509929072499896,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 11,
+    "seed": 634080,
+    "phase": 0.49422,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 30,
+    "message": "가나다라마",
+    "recurrent": [
+      0.4942181805944225,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 12,
+    "seed": 634207,
+    "phase": 0.50578,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 28,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.5057767872721888,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 13,
+    "seed": 634334,
+    "phase": 0.549,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 26,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.5490020606166217,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 14,
+    "seed": 634461,
+    "phase": 0.59223,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 24,
+    "message": "가나다라마",
+    "recurrent": [
+      0.5922273339610546,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 15,
+    "seed": 634588,
+    "phase": 0.63545,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 22,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.6354526073054876,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 16,
+    "seed": 634715,
+    "phase": 0.67868,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 20,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.6786778806499206,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 17,
+    "seed": 634842,
+    "phase": 0.7219,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 18,
+    "message": "가나다라마",
+    "recurrent": [
+      0.7219031539943536,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 18,
+    "seed": 634969,
+    "phase": 0.76513,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 16,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.7651284273387865,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 19,
+    "seed": 635096,
+    "phase": 0.80835,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 14,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.8083537006832194,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 20,
+    "seed": 635223,
+    "phase": 0.85158,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 12,
+    "message": "가나다라마",
+    "recurrent": [
+      0.8515789740276524,
+      0.3
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 21,
+    "seed": 635350,
+    "phase": 0.8948,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 10,
+    "message": "안녕하세요",
+    "recurrent": [
+      0.8948042473720853,
+      0.16
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 22,
+    "seed": 635477,
+    "phase": 0.93803,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 8,
+    "message": "반갑습니다",
+    "recurrent": [
+      0.9380295207165182,
+      0.23
+    ]
+  },
+  {
+    "family": "recurrentBurst",
+    "row": 23,
+    "seed": 635604,
+    "phase": 0.98125,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 6,
+    "message": "가나다라마",
+    "recurrent": [
+      0.9812547940609512,
+      0.3
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 0,
+    "seed": 633244,
+    "phase": 0.02563,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 11,
+    "message": "반갑습니다",
+    "captureAfter": 7974,
+    "burst": [
+      2434,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 1,
+    "seed": 633371,
+    "phase": 0.06885,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 9,
+    "message": "가나다라마",
+    "captureAfter": 17097,
+    "burst": [
+      6541,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 2,
+    "seed": 633498,
+    "phase": 0.11208,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 7,
+    "message": "안녕하세요",
+    "captureAfter": 27264,
+    "burst": [
+      10647,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 3,
+    "seed": 633625,
+    "phase": 0.1553,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 5,
+    "message": "반갑습니다",
+    "captureAfter": 3387,
+    "burst": [
+      14754,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 4,
+    "seed": 633752,
+    "phase": 0.19853,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 3,
+    "message": "가나다라마",
+    "captureAfter": 13555,
+    "burst": [
+      18860,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 5,
+    "seed": 633879,
+    "phase": 0.24175,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 1,
+    "message": "안녕하세요",
+    "captureAfter": 22678,
+    "burst": [
+      22966,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 6,
+    "seed": 634006,
+    "phase": 0.28498,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 46,
+    "message": "반갑습니다",
+    "captureAfter": 31800,
+    "burst": [
+      27073,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 7,
+    "seed": 634133,
+    "phase": 0.3282,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 44,
+    "message": "가나다라마",
+    "captureAfter": 8968,
+    "burst": [
+      31179,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 8,
+    "seed": 634260,
+    "phase": 0.33976,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 42,
+    "message": "안녕하세요",
+    "captureAfter": 18091,
+    "burst": [
+      32277,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 9,
+    "seed": 634387,
+    "phase": 0.38299,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 40,
+    "message": "반갑습니다",
+    "captureAfter": 28259,
+    "burst": [
+      36384,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 10,
+    "seed": 634514,
+    "phase": 0.42621,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 38,
+    "message": "가나다라마",
+    "captureAfter": 4381,
+    "burst": [
+      40490,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 11,
+    "seed": 634641,
+    "phase": 0.46944,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 36,
+    "message": "안녕하세요",
+    "captureAfter": 14549,
+    "burst": [
+      44596,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 12,
+    "seed": 634768,
+    "phase": 0.51266,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 34,
+    "message": "반갑습니다",
+    "captureAfter": 23672,
+    "burst": [
+      48703,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 13,
+    "seed": 634895,
+    "phase": 0.55589,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 32,
+    "message": "가나다라마",
+    "captureAfter": 840,
+    "burst": [
+      52809,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 14,
+    "seed": 635022,
+    "phase": 0.59911,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 30,
+    "message": "안녕하세요",
+    "captureAfter": 9962,
+    "burst": [
+      56916,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 15,
+    "seed": 635149,
+    "phase": 0.64234,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 28,
+    "message": "반갑습니다",
+    "captureAfter": 20130,
+    "burst": [
+      61022,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 16,
+    "seed": 635276,
+    "phase": 0.68556,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 26,
+    "message": "가나다라마",
+    "captureAfter": 29253,
+    "burst": [
+      65128,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 17,
+    "seed": 635403,
+    "phase": 0.72879,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 24,
+    "message": "안녕하세요",
+    "captureAfter": 6421,
+    "burst": [
+      69235,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 18,
+    "seed": 635530,
+    "phase": 0.77201,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 22,
+    "message": "반갑습니다",
+    "captureAfter": 15543,
+    "burst": [
+      73341,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 19,
+    "seed": 635657,
+    "phase": 0.81524,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 20,
+    "message": "가나다라마",
+    "captureAfter": 25711,
+    "burst": [
+      77448,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 20,
+    "seed": 635784,
+    "phase": 0.85846,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 18,
+    "message": "안녕하세요",
+    "captureAfter": 1834,
+    "burst": [
+      81554,
+      18000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 21,
+    "seed": 635911,
+    "phase": 0.90169,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 16,
+    "message": "반갑습니다",
+    "captureAfter": 12002,
+    "burst": [
+      85660,
+      12000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 22,
+    "seed": 636038,
+    "phase": 0.94491,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 14,
+    "message": "가나다라마",
+    "captureAfter": 21124,
+    "burst": [
+      89767,
+      6000
+    ]
+  },
+  {
+    "family": "lateAndBurst",
+    "row": 23,
+    "seed": 636165,
+    "phase": 0.98814,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 12,
+    "message": "안녕하세요",
+    "captureAfter": 31292,
+    "burst": [
+      93873,
+      18000
+    ]
+  },
+  {
+    "family": "noLight",
+    "row": 0,
+    "seed": 633805,
+    "phase": 0.13004,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 16,
+    "message": "가나다라마",
+    "empty": true
+  },
+  {
+    "family": "noLight",
+    "row": 1,
+    "seed": 633932,
+    "phase": 0.30294,
+    "fps": 24,
+    "jitter": 8,
+    "cameraPhase": 14,
+    "message": "안녕하세요",
+    "empty": true
+  },
+  {
+    "family": "noLight",
+    "row": 2,
+    "seed": 634059,
+    "phase": 0.47584,
+    "fps": 30,
+    "jitter": 4,
+    "cameraPhase": 12,
+    "message": "반갑습니다",
+    "empty": true
+  },
+  {
+    "family": "noLight",
+    "row": 3,
+    "seed": 634186,
+    "phase": 0.52208,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 10,
+    "message": "가나다라마",
+    "empty": true
+  },
+  {
+    "family": "noLight",
+    "row": 4,
+    "seed": 634313,
+    "phase": 0.69498,
+    "fps": 30,
+    "jitter": 8,
+    "cameraPhase": 8,
+    "message": "안녕하세요",
+    "empty": true
+  },
+  {
+    "family": "noLight",
+    "row": 5,
+    "seed": 634440,
+    "phase": 0.86788,
+    "fps": 24,
+    "jitter": 4,
+    "cameraPhase": 6,
+    "message": "반갑습니다",
+    "empty": true
+  }
+]

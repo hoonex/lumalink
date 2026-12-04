@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {parse,timestamps}=require('./replay-video.cjs');
+const line=(n,p)=>`[Parsed_showinfo_3 @ 0x12] n: ${n} pts: ${p} pts_time:ignored fmt:rgba`;
+const base='[Parsed_showinfo_3 @ 0x12] config in time_base: 1/90000, frame_rate: 30/1\n';
+const read=(items)=>timestamps(base+items.join('\n'));
+assert.deepEqual(read([line(0,7200),line(1,10800),line(2,28800)]).map(x=>Math.round(x.best_effort_timestamp_time*1000)),[0,40,240]);
+assert.throws(()=>read([line(0,7200),line(2,10800)]),/frame times/);
+assert.throws(()=>read([line(0,7200),line(1,7200)]),/frame times/);
+assert.throws(()=>read([line(0,7200),line(1,7100)]),/frame times/);
+assert.throws(()=>timestamps(base+base+line(0,0)),/time base/);
+assert.throws(()=>read(Array.from({length:6000},(_,i)=>line(i,3000*i))),/frame limit/);
+assert.throws(()=>parse(['x.mp4','--crop','1,2,0,0']),/crop/);
+assert.throws(()=>parse(['x.mp4','--crop','1,2,3,4;foo']),/crop/);
+assert.throws(()=>parse(['https://example.com/upload.mp4','--expect','garbage']),/SHA-256/);
+assert.throws(()=>parse(['https://example.com/upload.mp4']),/local MP4/);
+assert.throws(()=>parse(['--expect','none','--expect','none']),/repeated/);
+console.log('PASS: exact time-base conversion, loss gaps, missing/repeated/backward timestamps, reinit, bounds and invalid arguments');

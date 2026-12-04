@@ -319,7 +319,13 @@ function scan(id,ackOnly){
    if(f.message!==undefined){
      if(ackOnly){
        const result=receiptStatus(f,packet?.tag);
-       if(result==='confirmed'){stop();phase='confirmed';status=21;render();return}
+       if(result==='confirmed'){
+         const active=document.activeElement;
+         const restore=!document.hidden&&active&&['viewer','vision','cameraPick'].some(key=>$(key).contains(active));
+         stop();phase='confirmed';status=21;render();
+         if(restore&&active.closest('[hidden]'))$('go').focus({preventScroll:true});
+         return
+       }
        if(result==='different')ackWarningUntil=now+1400;
      }else if(f.message!==''){
        attemptLog?.mark('verified',now);attemptLog?.finish(now,'verified');clearResume();stop();receivedRepairs=f.repairedBytes||0;message=f.message;receipt=f.receipt;phase='received';status=17;render();$('received').focus();return

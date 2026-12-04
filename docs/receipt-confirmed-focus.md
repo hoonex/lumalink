@@ -1,0 +1,7 @@
+# Keyboard focus after verified receipt
+
+When an exact receipt matches the message being sent, the page closes camera capture. It now moves focus to **New message** if the keyboard focus had been in a camera control that just disappeared: preview, receiving diagnostic controls, or camera selection. It does not move focus already on an unaffected control, and does not steal focus while the page is hidden. The receipt comparison, checks, receiver and signal timing are unchanged.
+
+Chromium verification: 390 × 844 with Korean labels and 1280 × 844 with English labels. Exact previous assets lost focus in eight camera-control cases; the patched assets kept the next action reachable in all eight. Eight unaffected cases (still-visible control, language switch, no control or background visibility surrogate in each layout) stayed unchanged. The negative checks covered corrupt packets, data packets, different receipt tags, cancellation and stale worker delivery. The fixture exercised the actual decoder packet validation and receipt-specific UI; it did not involve two phone cameras or field performance.
+
+With Python Playwright and Chromium installed, run `python scripts/test-confirmed-focus-browser.py`. Set `CHROMIUM_FOR_TEST` to override the browser. For the previous fixture, set `LUMA_DIST` to the previous application assets and use `--baseline`. The script uses mocks, no physical camera, and stores screenshots in a temporary directory.

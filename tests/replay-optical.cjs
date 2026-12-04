@@ -31,5 +31,6 @@ for(let bytes;(bytes=fs.readSync(fd,buf,0,buf.length))>0;frames++){
 }
 fs.closeSync(fd);
 const digest=message===undefined?null:crypto.createHash('sha256').update(message).digest('hex');
-console.log({analyzedFrames:frames+(receivedAt===null?0:1),furthest,receivedAt,digest});
+const summary={analyzedFrames:frames+(receivedAt===null?0:1),furthest,receivedAt,digest};
+console.log(process.env.LUMA_REPLAY_JSON==='1'?JSON.stringify(summary):summary);
 if(expected)assert.equal(digest,expected==='none'?null:expected,'replay result must match expected content, without a supplied payload');
