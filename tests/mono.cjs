@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const src=['codec','tracker','fec','screen','calibration','glow'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n');
+const src=['codec','tracker','fec','screen','calibration','glow','feedback'].map(f=>fs.readFileSync('dist/'+f+'.js','utf8')).join('\n');
 const {LightChannel,GlowTracker,UNIT,WIDTH,HEIGHT,pulses,monoCells,monoDuration,transmitScreenPackets,screenDuration}=new Function(src+'\nreturn {LightChannel,GlowTracker,UNIT,WIDTH,HEIGHT,pulses,monoCells,monoDuration,transmitScreenPackets,screenDuration}')();
 const tag=new Uint8Array([0x14,0x9e,0x51,0x72]),data=new TextEncoder().encode('안녕');
 function recover(cells,{fps=30,jitter=false,motion=false,drop=false,contrast=184,elapsed=0}={}){
@@ -42,7 +42,7 @@ for(let t=0;t<600+symbols.length*220+400;t+=1000/30){
 assert.equal(recover(mono,{fps:30}).result.message,'안녕');
 assert(!recover(Array.from({length:mono.length},()=>[160,320]),{fps:30}).result,'constant lamp pattern must not produce a false message');
 console.log('All-white clipped 4-color signal rejected; monochrome and receipt decoded. Nominal standard '+Math.round(screenDuration(data.length,'normal').milliseconds/1000)+'s, monochrome '+Math.round(monoDuration(data.length)/1000)+'s.');
-const OpticalTracker=new Function(src+'\nreturn OpticalTracker')();
+const {OpticalTracker,ReceptionFeedback,receptionText}=new Function(src+'\nreturn {OpticalTracker,ReceptionFeedback,receptionText}')();
 const main=new OpticalTracker();
 const frames=[38,245].map(n=>{
   const array=new Uint8Array(WIDTH*HEIGHT).fill(38),rgb=new Uint8ClampedArray(WIDTH*HEIGHT*4).fill(38);
@@ -52,13 +52,23 @@ const frames=[38,245].map(n=>{
   }
   return [array,rgb];
 });
-let verified;
+let verified,rawFrames=0;
+const feedback=new ReceptionFeedback();
 for(let n=0;n<Math.ceil((500+mono.length*480+500)/(1000/30));n++){
   const t=n*1000/30,k=Math.floor((t-500)/480);
   const on=k>=0&&k<mono.length&&(t-500)%480<mono[k][0];
   const [gray,rgb]=frames[Number(on)],r=main.frame(gray,t,rgb);
   if(r?.message!==undefined){verified=r;break}
+  if(r?.locked&&r.bytes>0&&!r.total){
+    rawFrames++;
+    const reading=feedback.update(r,t);
+    assert.equal(reading.state,'reading');
+    assert.equal(reading.verified,0,'raw mono bytes are not verified by CRC');
+    assert.equal(receptionText(reading,'ko').meta,'');
+    assert.equal(receptionText(reading,'en').hint,'Not yet verified. Keep the light in view.');
+  }
 }
+assert(rawFrames>0,'fixture must exercise pre-CRC raw bytes');
 assert.equal(verified?.message,'안녕');
 assert.deepEqual(verified.receipt,Array.from(tag));
 console.log('Production automatic receiver decodes a monochrome screen patch PASS');

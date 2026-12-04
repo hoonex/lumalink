@@ -43,3 +43,10 @@ assert.equal(api.receptionText(uncertain,'ko').meta,'');
 assert.equal(api.receptionText(uncertain,'ko').title,'메시지 검증 중');
 assert.equal(quiet.update({locked:true,packetBytes:21,packetTotal:22,bytes:8,total:16},1800).verified,8);
 console.log('Unverified lengths never produce impossible progress or completion PASS');
+
+assert.equal(quiet.update({bytes:4},2600).state,'searching');
+for(const frame of [{bytes:9,total:8},{bytes:8,total:2.5},{bytes:8,total:'16'},{bytes:2.5,total:8}]){
+ const state=quiet.update({...frame,locked:true},2700);
+ assert.equal(state.verified,0);assert.equal(api.receptionText(state,'en').meta,'');
+}
+assert.equal(api.receptionText(quiet.update({bytes:8,total:15},2800),'ko').meta,'확인됨 8 / 15 B');

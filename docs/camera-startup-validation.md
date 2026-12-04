@@ -35,3 +35,18 @@ Validation: the same deterministic camera-ended suite passed 10/14 on focus-grac
 ### Held: frame-rate constraint during startup
 
 An exact-source mock shows the supplemental frame-rate constraint can remain pending after camera permission and before video playback. This differs from wake lock: successful [Media Capture and Streams `applyConstraints`](https://www.w3.org/TR/mediacapture-streams/#dfn-applyconstraints) replaces the constraint set, and a late frame-rate update can change the camera stream while a packet is being read. No change is shipped for this path. Before changing Auto or the explicit presets, verify that the effective frame rate and geometry are preserved and that a cadence or frame-boundary change cannot produce a wrong decode, discard useful verified parts, or affect receipt validation. No physical device stall was observed.
+
+#### Synthetic cadence and framing transition
+
+Run `node scripts/test-camera-transition.cjs` from the repository root (eight paired seeds per case; use `LUMA_SCENARIO=payload` for one case). The same receiver reads one standard four-color packet containing a short UTF-8 message. Model a 30→60 fps camera transition alone, or combine it with a 150 ms frame gap, 6 px horizontal and −3 px vertical source motion, and a 7→5 px light footprint on a 56×42 analysis grid. Positions are intentionally synthetic, not measured device behavior. No transmitter settings change.
+
+| Transition from onset | Camera-rate change alone | Combined gap and reframing |
+| --- | ---: | ---: |
+| None | 8/8 baseline | n/a |
+| 280 ms before onset | not tested | 8/8 |
+| 410 ms into preamble | 8/8 | 8/8 |
+| 3,060 ms into data | 8/8 | 5/8 |
+
+In the combined data case, the three misses acquired packet lock but did not produce a valid output within the single pass. The five successful decodes took 17.60–17.68 s from fixture start (including about 0.45–0.57 s before transmission), versus 14.06–14.19 s for all eight baseline samples. There were no incorrect outputs; the no-transmission control produced none across eight seeds. The gap and framing changes were combined, so this test cannot isolate their individual contribution. Neither receipts nor the long multi-part case are covered here.
+
+One composed startup constraint request can preserve existing track settings in an API mock, but a JavaScript timeout cannot cancel a still-pending request. An actual late change could still occur during a packet. The decoder test shows a reason not to enable that behavior without further checks; it does not show how often physical cameras reconfigure, or that a frame-rate change by itself causes misses. Camera startup logic and FPS options remain unchanged.

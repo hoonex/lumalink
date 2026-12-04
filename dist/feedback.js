@@ -7,8 +7,11 @@ class ReceptionFeedback {
     if(frame.activity||frame.sync>0)this.activeUntil=now+450;
     const packetTotal=frame.packetTotal||0,packetBytes=frame.packetBytes||0;
     const checking=packetTotal>0&&packetBytes>=packetTotal;
-    const state=frame.reacquiring?'reacquiring':frame.locked?(checking?'checking':'reading'):frame.period?'clocked':now<this.retryUntil?'retry':now<this.activeUntil?'aligning':frame.bytes>0?'waiting':'searching';
-    this.reading={state,verified:frame.bytes||0,total:frame.total||0,packetBytes,packetTotal,failures:this.failures};
+    // Legacy pulse readers report raw header/frame bytes with no validated total.
+    const total=Number.isInteger(frame.total)&&frame.total>0?frame.total:0;
+    const verified=total&&Number.isInteger(frame.bytes)&&frame.bytes>0&&frame.bytes<=total?frame.bytes:0;
+    const state=frame.reacquiring?'reacquiring':frame.locked?(checking?'checking':'reading'):frame.period?'clocked':now<this.retryUntil?'retry':now<this.activeUntil?'aligning':verified>0?'waiting':'searching';
+    this.reading={state,verified,total,packetBytes,packetTotal,failures:this.failures};
     return this.reading;
   }
 }
