@@ -121,3 +121,11 @@ During screen transmission the existing status changes once to “First pass sen
 
 - The English quiet-screen status now says “Pass 1 sent”; this indicates transmission rather than delivery. Korean copy, pulse geometry, and layout rules stay unchanged.
 - In Chromium fixtures simulating double text size, the 320/390 CSS-px portrait captions previously had 27.5/18.7 px unavailable below the fixed controls at maximum scroll. The shorter caption made the full text reachable in both. It preserved the first-pass transition's lamp box in all tested sizes, with no horizontal overflow or normal-size geometry change. This was CSS text scaling in a browser fixture, not native phone settings or measured range.
+
+## partial-report-1: keep evidence after pausing
+
+The copyable receive report now retains the largest observed incomplete validated assembly as a paired count and total. It counts the reassembler's verified checkpoints only, not raw bytes currently being read. Previously verified fragments restored after pausing are included, so this field does not measure bytes received anew. No payload, receipt tag, pixels, or checkpoint timestamps are added to the report.
+
+Verified with actual split/CRC-validated test fixtures, malformed and raw-input negatives, restored fragments, same-count/competing totals, and late observations after stop. The standard 36 scripts passed. A Chromium fixture supplied a mock worker checkpoint of 8 of 15 bytes; after Pause, Copy produced the expected count without packet data or tag. This checks the UI and reporting path, not phone-to-phone reception.
+
+At six deterministic seeds per case, the unchanged decoder scored 6/6 indoor, 1/6 under the combined constrained-budget fixture, and 0/6 with either clipping or a long outage. The six no-transmission negatives all detected light activity but decoded no message, illustrating why signal detection is not sender identification. These are simulated pixel footprints and timings, not handset range estimates.

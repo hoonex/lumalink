@@ -68,6 +68,19 @@ class AttemptLog {
     this.stages[stage]??=Math.max(0,Math.round(now-this.start));
     this.failures=Math.max(this.failures,failures);
   }
+  observePartial(checkpoint){
+    if(this.last||checkpoint?.version!==1||!Number.isInteger(checkpoint.total)||checkpoint.total<2||checkpoint.total>64
+      ||!Array.isArray(checkpoint.seen)||checkpoint.seen.length!==checkpoint.total)return;
+    let verified=0;
+    for(const bit of checkpoint.seen){
+      if(bit!==0&&bit!==1)return;
+      verified+=bit;
+    }
+    if(verified>0&&verified<checkpoint.total&&verified>(this.partial?.verified||0)){
+      // Retain counts only, never any of the checkpoint's data, tag or timestamp.
+      this.partial={verified,total:checkpoint.total};
+    }
+  }
   finish(now,outcome){this.last??={elapsed:Math.max(0,Math.round(now-this.start)),outcome}}
   report(version){
     if(!this.last)return '';
@@ -95,6 +108,7 @@ class AttemptLog {
       ...(this.workerTimeouts?['Worker timeouts prompting local fallback='+this.workerTimeouts]:[]),
       ...native,...timing,
       'Focus: '+([...this.focusStates].join(' → ')||'none')+' · detail frames='+this.detailFrames,
+      'Partial assembly (validated, includes resumed): '+(this.partial?this.partial.verified+'/'+this.partial.total+' B':'none observed'),
       'Invalid packet attempts: '+this.failures].join('\n');
   }
 }

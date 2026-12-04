@@ -275,7 +275,7 @@ function scan(id,ackOnly){
    const now=performance.now();meter.complete(now,processingMs);
    frameHealth?.complete(processingMs,queueMs);
    if(!ackOnly&&attemptLog){attemptLog.analyzed++;attemptLog.skipped=meter.skipped;}
-   if(!ackOnly)remember(checkpoint);
+   if(!ackOnly){attemptLog?.observePartial(checkpoint);remember(checkpoint);}
    if(reading && f.message===undefined && !f.locked && (reading.locked||!f.period)){
      const s=reading;
      f={...f,...s,screen:true,activity:true,bytes:f.bytes||0};

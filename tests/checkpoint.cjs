@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=['codec','tracker','fec','screen','calibration','feedback'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n');
-const api=vm.runInNewContext(source+'\n({screenPackets,ScreenReader,ScreenTracker,ReceiveMemory})',{TextEncoder,TextDecoder});
+const api=vm.runInNewContext(source+'\n({screenPackets,ScreenReader,ScreenTracker,ReceiveMemory,AttemptLog})',{TextEncoder,TextDecoder});
 const text='동기화 확인',bytes=new TextEncoder().encode(text),chunks=api.screenPackets(bytes,[3,5,7,11]);
 assert.equal(chunks.length,2);
 function packet(symbols){const r=new api.ScreenReader();let t=0,result;for(const s of symbols){r.sample(-1,t);const p=r.sample(s,t+=120);if(p)result=p;t+=100}return result}
@@ -37,3 +37,17 @@ assert(!retainedMemory.save(same,26000));
 assert.equal(retainedMemory.get(181000),null);
 assert.equal(restart.collect(packet(chunks[1]),197600).message,text);
 console.log('Resume preserves progress identity across media epochs and does not renew stale pause memory PASS');
+
+// The diagnostics report takes real validated partial checkpoints, including restored coverage, without payload or tag.
+const failed=new api.AttemptLog(0);
+failed.mark('packet',100);
+failed.observePartial(original.checkpoint());
+failed.finish(200,'stopped');
+assert.match(failed.report('test'),new RegExp('8/'+bytes.length+' B'));
+assert.doesNotMatch(failed.report('test'),new RegExp(text+'|3[.]5[.]7[.]11'));
+const continued=new api.AttemptLog(0);
+continued.observePartial(same);
+continued.finish(10,'stopped');
+assert.match(continued.report('test'),/includes resumed/);
+assert.match(continued.report('test'),new RegExp('8/'+bytes.length+' B'));
+console.log('Copied diagnostics retain validated partial counts without message, tag or claims of fresh receive PASS');
