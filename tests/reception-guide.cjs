@@ -59,7 +59,7 @@ assert.equal(view({detail,mode:'tracking'}).auto,false,'automatic detail must no
 assert.equal(view({phase:'sending',display:true,status:18}).title,'전송 중');
 assert.equal(view({phase:'sending',display:true,status:18,complete:true,tx:{sent:10,count:10,pass:1}}).title,'첫 회 보냄 · 반복 중');
 assert.equal(view({phase:'sending',display:true,status:19,complete:true,tx:{sent:1,count:10,pass:2}}).title,'첫 회 보냄 · 반복 중');
-assert.equal(view({phase:'sending',display:true,status:18,complete:true,lang:'en'}).title,'First pass sent · repeating');
+assert.equal(view({phase:'sending',display:true,status:18,complete:true,lang:'en'}).title,'Pass 1 sent');
 assert.equal(view({phase:'sending',display:false,status:18,complete:true}).title,'전송 중');
 assert.equal(view({phase:'replying',display:true,status:22,complete:true}).title,'확인 신호 전송 중');
 assert.equal(view({phase:'confirmed',status:21,complete:true}).title,'수신을 확인했어요.');
