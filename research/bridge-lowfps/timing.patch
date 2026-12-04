@@ -1,0 +1,19 @@
+--- a/dist/screen.js
++++ b/dist/screen.js
+@@ -385,6 +385,7 @@
+       }
+       // Only bridge when a locked reader has no ordinary match and just one plausible jump.
+       if(!match&&track.reader.frame&&now-track.seen<=390){
++        const timing=track.reader.timed?.active?track.reader.timed:track.reader.gapTimed;
+         let jump=null;
+         let ambiguous=false;
+         for(const blob of blobs){
+@@ -397,7 +398,7 @@
+           if(jump){ambiguous=true;break}
+           jump=blob;
+         }
+-        if(!ambiguous)match=jump;
++        if(jump&&(!timing?.active||shortPulseOnSlot(now,timing.last,timing.period,5))&&!ambiguous)match=jump;
+       }
+       let packet;
+       if(match){

@@ -1,0 +1,39 @@
+--- a/dist/screen.js
++++ b/dist/screen.js
+@@ -384,20 +384,32 @@
+         if(blob.peak>=8){distance=score;match=blob}
+       }
+       // Only bridge when a locked reader has no ordinary match and just one plausible jump.
++      const pending=track.jump;
++      track.jump=null;
+       if(!match&&track.reader.frame&&now-track.seen<=390){
+         let jump=null;
+-        let ambiguous=false;
++        let ambiguous=false, confirms=false;
+         for(const blob of blobs){
+-          if(used.has(blob)||blob.changed<.5)continue;
++          if(used.has(blob))continue;
++          // Analyzed frames must be consecutive and close in time, and the
++          // same compact/color component has to survive to the next frame.
++          const continues=pending&&now>pending.at&&now-pending.at<=70&&
++            (blob.hue>>1)===(pending.hue>>1)&&
++            Math.hypot(blob.x-pending.x,blob.y-pending.y)<=Math.min(.025,size*.3)&&
++            blob.area>=pending.area*.67&&blob.area<=pending.area*1.5;
++          if(blob.changed<.5&&!continues)continue;
+           const d=Math.hypot(blob.x-track.x-(track.vx||0)*elapsed,blob.y-track.y-(track.vy||0)*elapsed);
+           const ratio=blob.area/track.area;
+           if(d<gate||d>=Math.min(.22,gate+.045)||ratio<.33||ratio>2.5)continue;
+           prepareBlob(blob);
+           if(blob.peak<Math.max(12,Math.min(35,track.peak*.22)))continue;
+           if(jump){ambiguous=true;break}
+-          jump=blob;
++          jump=blob;confirms=!!continues;
++        }
++        if(jump&&!ambiguous){
++          if(confirms)match=jump;
++          else track.jump={x:jump.x,y:jump.y,hue:jump.hue,area:jump.area,at:now};
+         }
+-        if(!ambiguous)match=jump;
+       }
+       let packet;
+       if(match){
