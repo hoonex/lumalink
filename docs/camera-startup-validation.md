@@ -83,3 +83,11 @@ The candidate applies only after synchronization when there is no ordinary match
 | Smaller, dimmer signal with ambient changes | 4/4 | 4/4 |
 
 No incorrect message in these comparisons; both no-transmission controls produced zero output. Run `LUMA_HOLDOUT=1 LUMA_RUNS=4 node scripts/test-camera-transition-factors.cjs` for the alternate directions, small signal and nearby ambient control. `node tests/payload-jump.cjs` locks in the three previously missed paired seeds for the original combined condition. Pixel footprint and timing are fixture inputs, not handset measurements.
+
+### Apply the receiver's FPS preference on its next camera start
+
+Previously, the FPS selector was reachable only in live diagnostics. Rapid changes could issue successive constraints on the same camera while the receiver was reading a packet; the app kept the same decoder attempt. That behavior was reproducible with a deferred mock, not established as a field failure or a concurrent driver operation.
+
+The existing selector is now available next to the camera choice before listening and while stopped, with a short explanation when disabled. It sets a preference for the next start or resume. Starting snapshots the preference once. The active track is never changed by the selector. Auto and explicit rates, front/rear fallback, permission handling, diagnostics, previously verified parts, and receipt tagging are unchanged. The earlier unbounded startup adjustment remains a distinct issue; this change only prevents settings changes from a live selector. It does not promise a given frame rate or change the transmitter.
+
+Validation: all 38 standard scripts, including localized `tests/fps-preference.cjs`, passed. An eight-case Chromium matrix tested Korean and English, 320 and 390 px, and normal reception and receipt listening, with a mocked camera. Native keyboard navigation could choose FPS before starting and after pausing/stopping, skipped the disabled control while listening, and the next requested FPS matched the new choice. No horizontal overflow, active track mutation, or receipt-focus/tag regression in those cases. Hardware effects and transfer speed are unverified.

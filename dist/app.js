@@ -55,7 +55,6 @@ function render(){
  $('autoArea').textContent=lang==='ko'?'자동 탐색으로':'Return to auto';
  $('showMask').textContent=lang==='ko'?'감지 픽셀 표시':'Show detected pixels';$('showMask').setAttribute('aria-pressed',maskVisible);
  $('diagnosticTitle').textContent=lang==='ko'?'수신 설정 · 진단':'Reception settings';
- $('cameraRate').setAttribute('aria-label',lang==='ko'?'카메라 FPS':'Camera FPS');
  $('trace').setAttribute('aria-label',lang==='ko'?'관측 밝기 변화':'Observed brightness');
  $('cameraRate').options[0].text=lang==='ko'?'자동 FPS':'Auto FPS';
  $('aim').textContent=lang==='ko'?'빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요.':'If the light looks tiny, tap it in the camera view.';
@@ -66,7 +65,14 @@ function renderCameraChoice(){
  const ack=['sent','ackListen'].includes(phase)||activeKind==='ack'&&['opening','arming'].includes(phase);
  const visible=ack||receive&&['idle','paused','opening','arming','listen'].includes(phase);
  $('cameraPick').hidden=!visible;
- const ko=lang==='ko',select=$('cameraFacing'),note=$('cameraFacingNote');
+ const ko=lang==='ko',select=$('cameraFacing'),note=$('cameraFacingNote'),rate=$('cameraRate');
+ rate.disabled=['opening','arming','listen','ackListen'].includes(phase);
+ $('cameraRateLabel').textContent=ko?'선호 FPS':'Preferred FPS';
+ const rateNote=$('cameraRateNote');
+ rateNote.hidden=!visible;
+ rateNote.textContent=rate.disabled
+   ?(ko?'FPS를 바꾸려면 수신을 멈추세요.':'Stop listening to change FPS.')
+   :(ko?'다음 카메라 시작에 적용돼요.':'Applies the next time the camera starts.');
  $('cameraFacingLabel').textContent=ko?'카메라':'Camera';
  select.options[0].text=ko?'후면':'Rear';
  select.options[1].text=ko?'전면':'Front';
@@ -159,13 +165,14 @@ function finishAck(next=20){
  if(restore)$('ack').focus({preventScroll:true});
 }
 function switchMode(r){if(receive===r)return;receive=r;$('sendOptions').open=false;packet=null;receipt=null;clearResume();idle()}
-async function setCameraRate(track) {
- const caps=track.getCapabilities?.()||{},choice=$('cameraRate').value;
+async function setCameraRate(track,choice) {
+ const caps=track.getCapabilities?.()||{};
  const requested=choice==='auto'?Math.min(120,caps.frameRate?.max||60):Number(choice);
  try{await track.applyConstraints({frameRate:{ideal:requested}})}catch{}
 }
 async function openCamera(id,facing,highRate=false,onEnded=null){
- const requested=$('cameraRate').value==='auto'?60:Number($('cameraRate').value);
+ // Capture the next-start preference once, before any camera await.
+ const choice=$('cameraRate').value,requested=choice==='auto'?60:Number(choice);
  const s=await requestFacingCamera(navigator.mediaDevices,facing,highRate?requested:30,{strict:highRate,current:()=>id===serial});
  if(id!==serial){s.getTracks().forEach(t=>t.stop());throw Error('cancel')}
  stream=s;
@@ -175,7 +182,7 @@ async function openCamera(id,facing,highRate=false,onEnded=null){
    track.addEventListener('ended',disconnect,{once:true});
    if(track.readyState==='ended'){disconnect();throw Error('cancel')}
  }
- if(highRate)await setCameraRate(track);
+ if(highRate)await setCameraRate(track,choice);
  if(id!==serial)throw Error('cancel');
  const v=document.querySelector('video');v.srcObject=s;await v.play();
  if(id!==serial)throw Error('cancel');
@@ -481,7 +488,6 @@ async function start(kind){
  }
 }
 for(const value of ['auto','30','60','120'])$('cameraRate').add(new Option(value==='auto'?'자동 FPS':value+' fps',value));
-$('cameraRate').onchange=()=>{const track=stream?.getVideoTracks()[0];if(track)setCameraRate(track)};
 $('cameraFacing').onchange=()=>{
  const chosen=knownFacing($('cameraFacing').value);if(!chosen)return;
  savedFacing=chosen;
