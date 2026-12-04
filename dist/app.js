@@ -48,6 +48,9 @@ function render(){
  $('receivedLabel').textContent=txt(31);$('copy').textContent=lang==='ko'?'복사':'Copy';
  $('attemptTools').hidden=!receive||!attemptLog?.last||!['idle','paused','received'].includes(phase);
  $('copyAttempt').textContent=lang==='ko'?'수신 진단 복사':'Copy reception report';
+ $('liveAttemptTools').hidden=!receive||phase!=='listen'||!attemptLog||!!attemptLog.last;
+ $('copyLiveAttempt').textContent=lang==='ko'?'현재 진단 복사':'Copy current diagnostics';
+ $('liveAttemptText').setAttribute('aria-label',lang==='ko'?'현재 수신 진단':'Current reception snapshot');
  $('attemptText').setAttribute('aria-label',lang==='ko'?'수신 진단':'Reception report');
  renderCameraChoice();
  $('viewer').hidden=!['listen','ackListen'].includes(phase);$('vision').hidden=$('viewer').hidden;
@@ -440,7 +443,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function start(kind){
  const moveAckFocus=kind==='ack'&&document.activeElement===$('ack');
  stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',display=source!=='torch',listening=kind==='receive'||kind==='ack';
- if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;}
+ if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;$('liveAttemptNote').textContent='';$('liveAttemptText').hidden=true;$('liveAttemptText').value='';}
  if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false}
  phase='opening';status=listening||!display?23:18;render();
  if(moveAckFocus&&!document.hidden)$('go').focus({preventScroll:true});
@@ -546,6 +549,21 @@ $('copyAttempt').onclick=async()=>{
  try{await navigator.clipboard.writeText(report);if(attemptLog===current)$('attemptNote').textContent=lang==='ko'?'진단을 복사했어요.':'Report copied.'}
  catch{if(attemptLog!==current)return;const field=$('attemptText');field.value=report;field.hidden=false;field.focus();field.select();
  $('attemptNote').textContent=lang==='ko'?'아래 진단 내용을 길게 눌러 복사하세요.':'Select and copy the report below.'}
+};
+$('copyLiveAttempt').onclick=async()=>{
+ const current=attemptLog;
+ const stillLive=()=>current===attemptLog&&!current?.last&&receive&&phase==='listen'&&$('diagnostics').open;
+ if(!current||!stillLive())return;
+ const report=current.report(appVersion,performance.now()),note=$('liveAttemptNote'),field=$('liveAttemptText');
+ note.textContent='';field.hidden=true;field.value='';
+ try{
+   await navigator.clipboard.writeText(report);
+   if(stillLive())note.textContent=lang==='ko'?'그 시점의 진단을 복사했어요. 수신은 계속돼요.':'Snapshot copied. Listening continues.';
+ }catch{
+   if(!stillLive())return;
+   field.value=report;field.hidden=false;field.focus({preventScroll:true});field.select();field.scrollIntoView({block:'center',behavior:'instant'});
+   note.textContent=lang==='ko'?'아래 내용을 복사하세요. 수신은 계속돼요.':'Copy the snapshot below. Listening continues.';
+ }
 };
 $('test').onclick=()=>start('test');$('source').onchange=()=>{status=phase==='received'?17:null;render()};
 $('msg').oninput=()=>{status=null;render()};$('tx').onclick=()=>switchMode(false);$('rx').onclick=()=>switchMode(true);

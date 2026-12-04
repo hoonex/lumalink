@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12121b"><title>Luma Link</title><meta name="app-version" content="ack-focus-1">
-<link rel="stylesheet" href="style.css?v=fps-next-1">
+<meta name="theme-color" content="#12121b"><title>Luma Link</title><meta name="app-version" content="live-report-1">
+<link rel="stylesheet" href="style.css?v=live-report-1">
 </head>
 <body>
 <header><strong class="brand"><svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="11" fill="currentColor"/><path d="M6 16h5l2.5-5.5 4 11 2.5-5.5h6" fill="none" stroke="#19143b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Luma Link</strong><button id="lang" type="button"></button></header>
@@ -30,7 +30,8 @@
 <p id="aim"></p>
 <details id="diagnostics"><summary><span id="diagnosticTitle"></span><span id="fpsBrief"></span></summary>
 <div class="diagnostic-body"><div class="vision-controls"><button id="showMask" type="button" aria-pressed="false"></button></div>
-<p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="관측 밝기 변화"></canvas></div>
+<p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="관측 밝기 변화"></canvas>
+<div id="liveAttemptTools" hidden><button id="copyLiveAttempt" type="button"></button><p id="liveAttemptNote" role="status"></p><textarea id="liveAttemptText" readonly hidden></textarea></div></div>
 </details>
 </div>
 <section id="attemptTools" hidden><button id="copyAttempt" type="button"></button><p id="attemptNote" role="status"></p><textarea id="attemptText" readonly hidden></textarea></section>
@@ -45,5 +46,5 @@
 </section>
 </main>
 <footer class="dock"><div class="dock-inner"><button id="restart" type="button" hidden></button><button id="go" type="button"></button><button id="ack" type="button" hidden></button></div></footer>
-<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=mono-1"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=track-bridge-1"></script><script src="calibration.js?v=sync-2"></script><script src="glow.js?v=range-2"></script><script src="capture.js?v=receipt-2"></script><script src="feedback.js?v=verified-progress-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="app.js?v=ack-focus-1"></script>
+<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=mono-1"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=track-bridge-1"></script><script src="calibration.js?v=sync-2"></script><script src="glow.js?v=range-2"></script><script src="capture.js?v=receipt-2"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="app.js?v=live-report-1"></script>
 </body></html>

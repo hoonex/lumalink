@@ -156,7 +156,11 @@ body:is([data-state=reading],[data-phase=received],[data-phase=confirmed]) h1 { 
 #attemptTools { margin-block: 4px 14px }
 #attemptTools button { min-height: 44px }
 #attemptNote { font-size: .84rem; margin-block: 6px 0 }
-#attemptText { width: 100%; min-height: 8em; margin-top: 8px }
+#attemptText, #liveAttemptText { width: 100%; min-height: 8em; margin-top: 8px }
+#liveAttemptTools { margin-top: 12px }
+#copyLiveAttempt { min-height: 44px }
+#liveAttemptNote { font-size: .84rem; margin-block: 6px 0 }
+#liveAttemptNote:empty { display: none }
 
 /* Keep screen transmission optically quiet without touching lamp geometry,
    brightness, dual-zone colors, or cadence. Invisible chrome retains its

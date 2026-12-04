@@ -85,8 +85,10 @@ class AttemptLog {
     }
   }
   finish(now,outcome){this.last??={elapsed:Math.max(0,Math.round(now-this.start)),outcome}}
-  report(version){
-    if(!this.last)return '';
+  report(version,snapshotAt){
+    const end=this.last??(Number.isFinite(snapshotAt)
+      ?{elapsed:Math.max(0,Math.round(snapshotAt-this.start)),outcome:null}:null);
+    if(!end)return '';
     const ordered=['camera','signal','cadence','packet','verified'];
     const furthest=ordered.filter(stage=>stage in this.stages).at(-1)||'opening';
     const health=this.frameHealth;
@@ -104,7 +106,7 @@ class AttemptLog {
       'Processing (recent p95): preparation='+ms(health.preparationP95())+' · decoder='+ms(h.processingP95)+' · queue='+ms(h.queueP95)
     ]:[];
     const native=this.captureMeter?['Compositor gap accounting: unobserved='+(this.captureMeter.nativeCompared?this.callbackGaps:'n/a')+', usable intervals='+this.captureMeter.nativeCompared+', censored segments='+this.captureMeter.nativeBreaks]:[];
-    return ['Luma Link '+version,'Outcome: '+this.last.outcome+' · furthest: '+furthest+' · '+this.last.elapsed+' ms',
+    return ['Luma Link '+version,(end.outcome?'Outcome: '+end.outcome:'Snapshot: receiving')+' · furthest: '+furthest+' · '+end.elapsed+' ms',
       'Stages (ms): '+(ordered.filter(stage=>stage in this.stages).map(stage=>stage+'='+this.stages[stage]).join(', ')||'none'),
       'Frames: sampled='+this.frames+', decoded='+this.analyzed+', last configured FPS='+(this.configured??'unknown'),
       'Worker-buffer discards='+this.workerDrops,

@@ -1,0 +1,1702 @@
+[
+  {
+    "configuration": "wide-separated",
+    "lag": 0,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 9,
+        "midpoint": [
+          30,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            3,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            1,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            4,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            5,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            6,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            2,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            7,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            8,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            9,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 10,
+          "d": 85,
+          "t": 0,
+          "lastPulseAge": 166.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34125,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 10,
+        "midpoint": [
+          115,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            11,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            10,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 10,
+          "d": 0,
+          "t": 39.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 83,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 24,
+        "midpoint": [
+          37.5,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            15,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            13,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            16,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            17,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            18,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            19,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            14,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            20,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            21,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            22,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            23,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            24,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 25,
+          "d": 77.5,
+          "t": 0,
+          "lastPulseAge": 291.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34210.333,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 30,
+        "midpoint": [
+          125,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            26,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            25,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            27,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            28,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            29,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            30,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 25,
+          "d": 11.18,
+          "t": 43.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 2
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 240,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 43,
+        "midpoint": [
+          37.5,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            34,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            32,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            35,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            36,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            37,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            38,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            33,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            39,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            40,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            41,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            42,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            43,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 33,
+          "d": 5.59,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 480,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 59,
+        "midpoint": [
+          37.5,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            50,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            48,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            51,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            52,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            53,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            54,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            49,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            55,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            56,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            57,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            58,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            59,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 49,
+          "d": 5.59,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "size-and-roll",
+    "lag": 0,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 75,
+        "midpoint": [
+          42.5,
+          52.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            68,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            66,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            69,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            70,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            71,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            67,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            72,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            73,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            74,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            75,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 67,
+          "d": 5,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "size-and-roll",
+    "lag": 83,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 95,
+        "midpoint": [
+          40,
+          60
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            84,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            82,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            85,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            86,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            87,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            88,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            83,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            89,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            90,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            91,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            92,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            93,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            94,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            95,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 97,
+          "d": 77.54,
+          "t": 0,
+          "lastPulseAge": 291.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34210.333,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 97,
+        "midpoint": [
+          117.5,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            98,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            96,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            99,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            97,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 97,
+          "d": 0,
+          "t": 43.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "size-and-roll",
+    "lag": 240,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 113,
+        "midpoint": [
+          40,
+          60
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            102,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            100,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            103,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            104,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            105,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            106,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            101,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            107,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            108,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            109,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            110,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            111,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            112,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            113,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 101,
+          "d": 7.91,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "size-and-roll",
+    "lag": 480,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 131,
+        "midpoint": [
+          40,
+          60
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            120,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            118,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            121,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            122,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            123,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            124,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            119,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            125,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            126,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            127,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            128,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            129,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            130,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            131,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 119,
+          "d": 7.91,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "side-by-side",
+    "lag": 0,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 139,
+        "midpoint": [
+          55,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            138,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            139,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 137,
+          "d": 47.5,
+          "t": 0,
+          "lastPulseAge": 166.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34125,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 142,
+        "midpoint": [
+          105,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            140,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            136,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            141,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            137,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            142,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 137,
+          "d": 5.59,
+          "t": 39.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 2
+  },
+  {
+    "configuration": "side-by-side",
+    "lag": 83,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 143,
+        "midpoint": [
+          55,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            145,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            143,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 144,
+          "d": 47.5,
+          "t": 0,
+          "lastPulseAge": 291.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34210.333,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 149,
+        "midpoint": [
+          105,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            147,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            146,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            148,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            144,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            149,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 144,
+          "d": 5.59,
+          "t": 43.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 2
+  },
+  {
+    "configuration": "side-by-side",
+    "lag": 240,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 150,
+        "midpoint": [
+          55,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            152,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            150,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 151,
+          "d": 47.5,
+          "t": 0,
+          "lastPulseAge": 166.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34375,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 156,
+        "midpoint": [
+          105,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            154,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            153,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            155,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            151,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            156,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 151,
+          "d": 5.59,
+          "t": 39.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 2
+  },
+  {
+    "configuration": "side-by-side",
+    "lag": 480,
+    "control": "double",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 157,
+        "midpoint": [
+          55,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            159,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            157,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 158,
+          "d": 47.5,
+          "t": 0,
+          "lastPulseAge": 166.667,
+          "emitter": "B"
+        }
+      },
+      {
+        "t": 34625,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 163,
+        "midpoint": [
+          105,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            161,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            160,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            162,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            158,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            163,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 158,
+          "d": 5.59,
+          "t": 39.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 2
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 0,
+    "control": "double",
+    "equalLength": true,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 174,
+        "midpoint": [
+          115,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            166,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            167,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            164,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            168,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            169,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            170,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            165,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            171,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            172,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            173,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            174,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 165,
+          "d": 80.16,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "size-and-roll",
+    "lag": 0,
+    "control": "double",
+    "equalLength": true,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 184,
+        "midpoint": [
+          42.5,
+          52.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            177,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            175,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            178,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            179,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            180,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            176,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            181,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            182,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            183,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            184,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 176,
+          "d": 5,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "side-by-side",
+    "lag": 0,
+    "control": "double",
+    "equalLength": true,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 191,
+        "midpoint": [
+          105,
+          62.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            187,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            188,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            185,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            189,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            190,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            186,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            191,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 186,
+          "d": 5.59,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 0,
+    "control": "only-A",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 24541.667,
+        "tag": "61.32.19.24",
+        "expected": "A",
+        "kind": "fixed",
+        "id": 203,
+        "midpoint": [
+          37.5,
+          57.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            194,
+            "neutral",
+            "61.32.19.24"
+          ],
+          [
+            192,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            195,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            196,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            197,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            198,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            193,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            199,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            200,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            201,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            202,
+            "fixed",
+            "61.32.19.24"
+          ],
+          [
+            203,
+            "fixed",
+            "61.32.19.24"
+          ]
+        ],
+        "recentLocked": {
+          "id": 193,
+          "d": 5.59,
+          "t": 41.667,
+          "lastPulseAge": 375,
+          "emitter": "A"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 0,
+    "control": "only-B",
+    "equalLength": false,
+    "events": [
+      {
+        "t": 34125,
+        "tag": "11.88.19.29",
+        "expected": "B",
+        "kind": "fixed",
+        "id": 215,
+        "midpoint": [
+          122.5,
+          72.5
+        ],
+        "sourceShape": [
+          0,
+          1
+        ],
+        "simultaneousEmitters": [
+          [
+            206,
+            "neutral",
+            "11.88.19.29"
+          ],
+          [
+            204,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            207,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            208,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            209,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            210,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            205,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            211,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            212,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            213,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            214,
+            "fixed",
+            "11.88.19.29"
+          ],
+          [
+            215,
+            "fixed",
+            "11.88.19.29"
+          ]
+        ],
+        "recentLocked": {
+          "id": 205,
+          "d": 5.59,
+          "t": 39.667,
+          "lastPulseAge": 375,
+          "emitter": "B"
+        }
+      }
+    ],
+    "noExact": 0,
+    "seenDualPicks": 1
+  },
+  {
+    "configuration": "wide-separated",
+    "lag": 0,
+    "control": "neither",
+    "equalLength": false,
+    "events": [],
+    "noExact": 0,
+    "seenDualPicks": 0
+  }
+]
