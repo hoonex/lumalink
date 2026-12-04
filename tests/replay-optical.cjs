@@ -1,4 +1,4 @@
-const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const nodePath=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const [path,clock='30',expected='']=process.argv.slice(2);
 if(!path) {
  console.log('Optional private replay: node tests/replay-optical.cjs <160x120 RGBA> <fps or ffprobe frame JSON> [expected SHA-256]');
@@ -11,7 +11,15 @@ const sourceDir=process.env.LUMA_SOURCE_DIR||'dist';
 const modules=['codec','tracker','fec','screen','calibration','glow','dual'];
 if(fs.existsSync(sourceDir+'/weak.js'))modules.push('weak');
 const source=modules.map(n=>fs.readFileSync(sourceDir+'/'+n+'.js','utf8')).join('\n');
-const api=vm.runInNewContext(source+'\n({OpticalTracker,GlowTracker,DualTracker,readOpticalFrame,WIDTH,HEIGHT,Weak:typeof WeakLightFinder==="undefined"?null:WeakLightFinder})',{TextEncoder,TextDecoder});
+const exportsExpr='{OpticalTracker,GlowTracker,DualTracker,readOpticalFrame,WIDTH,HEIGHT,Weak:typeof WeakLightFinder==="undefined"?null:WeakLightFinder}';
+// Only the repository's own shipped receiver modules use the ordinary
+// execution realm. Explicit alternate source directories keep the same
+// diagnostic VM path as before. Video pixels are data in both paths.
+const shippedDir=nodePath.join(__dirname,'../dist');
+const useBundled=fs.existsSync(shippedDir)&&fs.realpathSync(sourceDir)===fs.realpathSync(shippedDir)&&process.env.LUMA_REPLAY_REFERENCE!=='1';
+const api=useBundled
+ ? new Function('TextEncoder','TextDecoder','"use strict";\n'+source+'\nreturn '+exportsExpr+';')(TextEncoder,TextDecoder)
+ : vm.runInNewContext(source+'\n('+exportsExpr+')',{TextEncoder,TextDecoder});
 const fd=fs.openSync(path,'r'),n=api.WIDTH*api.HEIGHT,buf=new Uint8ClampedArray(n*4),gray=new Uint8Array(n);
 const receiver=new api.OpticalTracker(),glow=new api.GlowTracker(null),dual=new api.DualTracker();
 const weak=api.Weak?new api.Weak():null;
