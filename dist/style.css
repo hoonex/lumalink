@@ -330,3 +330,16 @@ body.is-fullscreen{overflow:hidden}
 @media (min-width:820px) and (orientation:landscape){
   .col-control>.live .live-empty{font-size:14px}
 }
+
+/* A phone in receive mode spends its middle on the viewfinder, not on notes. */
+@media (max-width:819px){
+  #cameraPick{gap:6px}
+  .camera-pick small{display:none}
+  #cameraPick select{min-height:34px;font-size:13px}
+  #vision{gap:4px}
+  #viewer{min-height:150px}
+  .stable-mode{padding:6px 8px;font-size:11px}
+  #diagnostics summary{padding:4px 0;font-size:11px}
+  #signal{font-size:11px}
+  .camera-tools button{min-height:30px;padding:4px 9px;font-size:11px}
+}
