@@ -7,7 +7,7 @@ js='\n'.join((src/f'{f}.js').read_text() for f in ['codec','tracker','fec','scre
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox','--disable-gpu','--no-zygote','--single-process'])
  pg=b.new_page()
- pg.evaluate('(config)=>{ globalThis.lumaFilter = config.label; globalThis.lumaLiteral = config.literal }',{'label':os.environ.get('LUMA_CASE'),'literal':os.environ.get('LUMA_LITERAL')=='1'})
+ pg.evaluate('(label)=>{ globalThis.lumaFilter = label }',os.environ.get('LUMA_CASE'))
  for line in pg.evaluate('(source) => eval(source)',js+'\n'+(root/'retreat.js').read_text()):
   print(json.dumps(line,separators=(',',':')))
  b.close()

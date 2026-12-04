@@ -34,10 +34,7 @@ const scenarios=[
 const fixture=(s,seed,cold)=>{
  const z=new DualTracker(),f=new FocusedOpticalReader(),light=new GlowTracker(null),weak=new WeakLightFinder();
  const before={w:64,sigma:0,...seed},after={...s,...seed,x0:seed.x0+s.shiftX,y0:seed.y0+s.shiftY};
- const frameData=[before,after].flatMap(shape=>[null,0,1].map(symbol=>makeFrame({...shape,symbol})));
- const raster=frameData.map(img=>{const c=make(W,H); c.getContext('2d',{willReadFrequently:true}).putImageData(img,0,0);return c;});
- const widePixels=raster.map(c=>{g.drawImage(c,0,0,WIDTH,HEIGHT);return g.getImageData(0,0,WIDTH,HEIGHT).data});
- const crops=new Map();
+ const pre=[null,0,1].map(symbol=>makeFrame({...before,symbol})),post=[null,0,1].map(symbol=>makeFrame({...after,symbol}));
  const farStart=cold?seed.first:seed.first+near.length*DUAL_PERIOD+500;
  const retreatAt=s.mid?farStart+12*DUAL_PERIOD:cold?0:seed.first+near.length*DUAL_PERIOD+134;
  const trace=[],eventCount={nearWide:0,nearFocus:0},time={wide:null,focus:null},wrong=[];
@@ -53,19 +50,16 @@ const fixture=(s,seed,cold)=>{
   const delta=t>=farStart?t-farStart:t-seed.first;
   const b=t>=farStart?far:cold?[]:near, k=Math.floor(delta/DUAL_PERIOD);
   const symbol=k>=0&&k<b.length&&delta-k*DUAL_PERIOD<DUAL_ON?b[k]:null;
-  const rasterId=(t>=retreatAt?3:0)+(symbol===null?0:symbol+1);
-  const literal=globalThis.lumaLiteral;
-  if(literal){n.putImageData(frameData[rasterId],0,0);g.drawImage(native,0,0,WIDTH,HEIGHT);}
-  const pix=literal?g.getImageData(0,0,WIDTH,HEIGHT).data:widePixels[rasterId];
+  n.putImageData((t>=retreatAt?post:pre)[symbol===null?0:symbol+1],0,0);
+  g.drawImage(native,0,0,WIDTH,HEIGHT);
+  const pix=g.getImageData(0,0,WIDTH,HEIGHT).data;
   const gl=light.frame(pix,t),zo=z.frame(pix,t);
   const wr=gl.reading?.locked?gl.reading:zo.reading||gl.reading;
   const wk=(!wr?.locked||weak.lanes.length)?weak.frame(pix,t):{};
   const prev=f.phase;
   const fd=f.frame({videoWidth:W,videoHeight:H},t,[gl.hint,zo.hint,wk.hint],rect=>{
-   if(literal){d.drawImage(native,rect.x,rect.y,rect.w,rect.h,0,0,WIDTH,HEIGHT);if(t>=farStart)detailSamples++;return d.getImageData(0,0,WIDTH,HEIGHT).data;}
-   const key=[rasterId,rect.x,rect.y,rect.w,rect.h].join(',');
-   if(!crops.has(key)){d.drawImage(raster[rasterId],rect.x,rect.y,rect.w,rect.h,0,0,WIDTH,HEIGHT);crops.set(key,d.getImageData(0,0,WIDTH,HEIGHT).data);}
-   if(t>=farStart)detailSamples++;return crops.get(key);
+   d.drawImage(native,rect.x,rect.y,rect.w,rect.h,0,0,WIDTH,HEIGHT);
+   if(t>=farStart)detailSamples++;return d.getImageData(0,0,WIDTH,HEIGHT).data;
   });
   const phase=f.phase;
   if(phase!==prev)trace.push([+((t-farStart)/1000).toFixed(3),phase,f.focus.target?.kind||null,+f.focus.scale.toFixed(3)]);

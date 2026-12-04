@@ -19,7 +19,7 @@ mono delivery is outside this attribution test.
 Run these commands in [research/dual-retreat](../research/dual-retreat/), or keep `driver.py`, `retreat.js` and `summarize.py` together. Run
 `LUMA_SOURCE_DIR=/absolute/path/to/dist CHROMIUM=/path/to/chromium python driver.py > results.jsonl`
 (with Python Playwright, and either a Chrome executable or the installed
-Playwright Chromium). Then run `python summarize.py`. Set `LUMA_LITERAL=1` for per-frame Canvas rendering as used for the report, or omit it to memoize repeated renders of the same static symbol and crop. Use `LUMA_CASE` to run one named fixture family. The armed version
+Playwright Chromium). Then run `python summarize.py`. The driver uses per-frame Canvas rendering, as used for the report. Use `LUMA_CASE` to run one named fixture family. The armed version
 was `rate-grace-1` with dual.js SHA-256
 `bf630e066ccee03622acdef37b62b972de04e101c9e4687600a92107a7521f29`,
 focus.js `52506387adbd25ac9f828873bc963150932f268476d2c99d6276bc80789afa46`
