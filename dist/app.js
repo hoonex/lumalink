@@ -363,7 +363,7 @@ function scan(id,ackOnly){
    begin();
  }
  try{
-   const worker=decoderWorker=new Worker('decoder-worker.js?v=track-bridge-1');
+   const worker=decoderWorker=new Worker('decoder-worker.js?v=layout-3');
    worker.onerror=event=>{event.preventDefault();if(id===serial&&decoderWorker===worker)useLocal()};
    worker.onmessage=event=>{
      if(id!==serial||decoderWorker!==worker)return;

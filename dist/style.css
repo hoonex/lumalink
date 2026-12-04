@@ -239,7 +239,7 @@ summary{cursor:pointer;padding:8px 0;font-size:12px;color:var(--muted);display:f
 body.is-fullscreen{overflow:hidden}
 
 /* ---------- live decode / live send ---------- */
-.live{padding:9px 11px;display:flex;flex-direction:column;gap:7px;background:var(--sub)}
+.live{padding:9px 11px;display:flex;flex-direction:column;gap:7px;background:var(--card);border:1px solid var(--edge)}
 .live-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
 .live-title{font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
 .live-signal{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px}
