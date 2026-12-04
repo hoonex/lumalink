@@ -71,7 +71,12 @@ function paintLive(f,checkpoint,debug,now){
     node.classList.toggle('on',index===at);
     node.classList.toggle('done',index<at);
   });
-  const rgb=debug?.target?.rgb;
+  // The light pulses, so a single frame can land in the dark phase. Show the
+  // last bright sample for a moment instead of a strobing readout.
+  const raw=debug?.target?.rgb;
+  if(raw&&Math.max(...raw.map(Math.round))>=12){paintLive.lastRgb=raw;paintLive.lastAt=now}
+  const fresh=paintLive.lastRgb&&now-paintLive.lastAt<420;
+  const rgb=fresh?paintLive.lastRgb:null;
   const level=rgb?Math.round(Math.max(...rgb)):0;
   $('liveSwatch').style.background=rgb?'rgb('+rgb.map(Math.round).join(',')+')':'#1b1b1f';
   $('liveLevel').textContent=rgb?level:'\u2014';
