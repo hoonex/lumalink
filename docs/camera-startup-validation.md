@@ -19,3 +19,9 @@ An offline feasibility run compared the existing weak-light reader with the same
 | Source already on at startup | 0/8 | 0/8 |
 
 All 24 negative sequences had no hints or false final messages in either arm. The candidate did not recover moving scenes or the already-lit frame case, so it is not deployed. These are synthetic results, not measured range or phone compatibility.
+
+## Optional continuous autofocus
+
+Continuous autofocus is best-effort. A supporting camera normally settles the request before scanning starts; if it does not settle, JavaScript stops waiting after a 750 ms grace window once the browser can run the timer. Stopping the attempt also releases the wait. This does not cancel the camera driver's active request or bound permission prompts, frame-rate constraints, the wake-lock request, or the end-to-end time to first frame.
+
+`node tests/focus-startup.cjs` uses a deterministic clock and a mock camera in both receive modes. The former path passed 8/14 cases; the bounded path passed 14/14, including late rejection and cancellation before the grace deadline. This is a stress test, not evidence of real-handset autofocus delays.

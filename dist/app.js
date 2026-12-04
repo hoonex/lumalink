@@ -142,7 +142,7 @@ function paintStage(){
 
 let completedPass=false;
 let decoderWorker=null,maskVisible=false,statsTimer=null,readyTimer=null,receiveReading=null,receiveRegion=null,receiveScope='wide',txProgress=null,captureStalled=false,ackWarningUntil=0;
-let wakeLock=null,resumeTimer=null,activeKind=null,attemptLog=null;
+let wakeLock=null,resumeTimer=null,activeKind=null,attemptLog=null,cancelFocusWait=null;
 const resumeMemory=new ReceiveMemory();
 let savedFacing=null,openedFacing=null,cameraOpened=false;
 try{savedFacing=knownFacing(localStorage.getItem('lumaFacing'))}catch{}
@@ -150,7 +150,7 @@ function clearResume(){resumeMemory.clear();clearTimeout(resumeTimer);resumeTime
 function remember(checkpoint){if(resumeMemory.save(checkpoint,performance.now())){clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(phase==='paused')render()},resumeMemory.ttl+10)}}
 function pauseReceive(outcome='stopped'){attemptLog?.finish(performance.now(),outcome);stop();phase='paused';status=null;render()}
 
-function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
+function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;cancelFocusWait?.();cancelFocusWait=null;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
 function idle(){stop();phase='idle';status=null;render()}
 const ackInFlight=()=>activeKind==='ack'&&['opening','arming','ackListen'].includes(phase);
 function finishAck(next=20){
@@ -393,6 +393,23 @@ function scan(id,ackOnly){
 async function holdScreen(id){
  try{const lock=await navigator.wakeLock?.request('screen');if(id!==serial){await lock?.release();return}wakeLock=lock}catch{}
 }
+const FOCUS_GRACE_MS=750;
+async function prepareContinuousFocus(track,id){
+ let timer,release;
+ try{
+   if(!track.getCapabilities?.()?.focusMode?.includes('continuous')||id!==serial)return;
+   const focus=Promise.resolve(track.applyConstraints({advanced:[{focusMode:'continuous'}]})).catch(()=>{});
+   if(id!==serial)return;
+   const grace=new Promise(resolve=>{
+     cancelFocusWait=release=resolve;
+     timer=setTimeout(resolve,FOCUS_GRACE_MS);
+   });
+   await Promise.race([focus,grace]);
+ }catch{}finally{
+   if(timer!==undefined)clearTimeout(timer);
+   if(cancelFocusWait===release)cancelFocusWait=null;
+ }
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function start(kind){
  const moveAckFocus=kind==='ack'&&document.activeElement===$('ack');
@@ -408,7 +425,7 @@ async function start(kind){
      track=await openCamera(id,listening?preferredFacing(savedFacing,kind==='ack'):'environment',listening,onEnded);
      if(id!==serial)return;
    }
-   if(listening){await holdScreen(id);if(id!==serial)return;const caps=track.getCapabilities?.()||{};if(caps.focusMode?.includes('continuous')){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}}if(id!==serial)return;if(kind==='receive')attemptLog.mark('camera',performance.now());
+   if(listening){await holdScreen(id);if(id!==serial)return;await prepareContinuousFocus(track,id);if(id!==serial)return;if(kind==='receive')attemptLog.mark('camera',performance.now());
    phase='arming';status=40;render();scan(id,kind==='ack');return}
    if(track&&!track.getCapabilities?.().torch)throw Error('torch');
    async function light(on,color){
