@@ -183,7 +183,7 @@ function scan(id,ackOnly){
  const clock=new CaptureClock(performance.now());
  const frameHealth=!ackOnly&&attemptLog?new FrameHealth(256,true):null;
  if(frameHealth){attemptLog.frameHealth=frameHealth;attemptLog.captureMeter=meter;}
- let dispatchWait=0;
+ let dispatchWait=0,workerFlight=null;
  const view=new AnalysisView($('mark'),$('trace')),feedback=new ReceptionFeedback();
  const queue=new LatestFrame();
  const focus=new FocusedOpticalReader();
@@ -193,21 +193,22 @@ function scan(id,ackOnly){
  const pendingPackets=[];
  readyTimer=setTimeout(()=>{if(!begun&&id===serial)useLocal()},2000);
  function useLocal(){
-   decoderWorker?.terminate();decoderWorker=null;queue.discard();
+   decoderWorker?.terminate();decoderWorker=null;workerFlight=null;queue.discard();
    local=new OpticalTracker();
    if(selection)local.select(selection.x,selection.y);
    restoreNext=!ackOnly;
    begin();
  }
  try{
-   decoderWorker=new Worker('decoder-worker.js?v=resume-2');
-   decoderWorker.onerror=event=>{event.preventDefault();if(id===serial)useLocal()};
-   decoderWorker.onmessage=event=>{
-     if(id!==serial)return;
+   const worker=decoderWorker=new Worker('decoder-worker.js?v=resume-2');
+   worker.onerror=event=>{event.preventDefault();if(id===serial&&decoderWorker===worker)useLocal()};
+   worker.onmessage=event=>{
+     if(id!==serial||decoderWorker!==worker)return;
      const data=event.data;
      if(data.type==='ready'){begin();return}
      if(data.type==='error'){useLocal();return}
      if(data.type==='frame'){
+       workerFlight=null;
        if(data.generation===generation)handle(data.result,data.debug,new Uint8Array(data.mask),data.processingMs,data.checkpoint,data.reading,dispatchWait);
        if(id===serial){const next=queue.complete(performance.now());if(next)dispatch(next);recordFrameDrops();}
      }
@@ -226,10 +227,27 @@ function scan(id,ackOnly){
    const {media,pixels,reading}=item,packets=pendingPackets.splice(0);
    const saved=takeResume();
    if(saved)decoderWorker.postMessage({type:'restore',checkpoint:saved});
-   dispatchWait=Math.max(0,performance.now()-item.wall);
+   const sentAt=performance.now();
+   dispatchWait=Math.max(0,sentAt-item.wall);
+   workerFlight={sentAt,last:-Infinity,continuousSince:sentAt,samples:0};
    decoderWorker.postMessage({type:'frame',time:media,pixels:pixels.buffer,packets,reading,generation},[pixels.buffer]);
  }
- function resetSelection(){generation++;queue.discard();pendingPackets.length=0;recordFrameDrops();}
+ function resetSelection(){
+   generation++;queue.discard();pendingPackets.length=0;
+   if(workerFlight){workerFlight.last=-Infinity;workerFlight.samples=0}
+   recordFrameDrops();
+ }
+ function watchWorker(now){
+   const f=workerFlight;if(!f||!decoderWorker)return;
+   // Observe forward progress only while usable foreground frames still arrive.
+   if(document.hidden){f.last=-Infinity;f.samples=0;return}
+   if(now<f.last||now-f.last>500){f.continuousSince=now;f.samples=0}
+   f.last=now;f.samples++;
+   if(now-f.sentAt>=2500&&now-f.continuousSince>=400&&f.samples>=8){
+     if(!ackOnly&&attemptLog)attemptLog.workerTimeouts=(attemptLog.workerTimeouts||0)+1;
+     useLocal();
+   }
+ }
  function selectPoint(point){
    resetSelection();
    selection=point;view.history=[];focus.reset(point);
@@ -314,6 +332,7 @@ function scan(id,ackOnly){
      if(captureStalled){captureStalled=false;localizeVision();paintStage();}
      if(!ackOnly&&attemptLog)attemptLog.frames++;
      frameHealth?.observe(sample.rawMedia,metadata?'native':'poll',sample.rawSource);
+     watchWorker(lastFrameWall);
      g.drawImage(v,0,0,WIDTH,HEIGHT);
      const pixels=g.getImageData(0,0,WIDTH,HEIGHT).data;
      const light=glow.frame(pixels,media);

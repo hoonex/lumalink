@@ -92,6 +92,7 @@ class AttemptLog {
       'Stages (ms): '+(ordered.filter(stage=>stage in this.stages).map(stage=>stage+'='+this.stages[stage]).join(', ')||'none'),
       'Frames: sampled='+this.frames+', decoded='+this.analyzed+', last configured FPS='+(this.configured??'unknown'),
       'Worker-buffer discards='+this.workerDrops,
+      ...(this.workerTimeouts?['Worker timeouts prompting local fallback='+this.workerTimeouts]:[]),
       ...native,...timing,
       'Focus: '+([...this.focusStates].join(' → ')||'none')+' · detail frames='+this.detailFrames,
       'Invalid packet attempts: '+this.failures].join('\n');
