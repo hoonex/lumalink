@@ -60,7 +60,7 @@ function render(){
  $('diagnosticTitle').textContent=lang==='ko'?'수신 설정 · 진단':'Reception settings';
  $('trace').setAttribute('aria-label',lang==='ko'?'관측 밝기 변화':'Observed brightness');
  $('cameraRate').options[0].text=lang==='ko'?'자동 FPS':'Auto FPS';
- $('aim').textContent=lang==='ko'?'빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요.':'If the light looks tiny, tap it in the camera view.';
+ $('aim').textContent=lang==='ko'?'점멸하는 화면을 뷰파인더 중앙 사각형 안에 맞추고, 빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요.':'Align the flashing screen inside the center guide box. If the light looks tiny, tap it in the camera view.';
  $('lamp').hidden=!['sending','replying'].includes(phase)||source==='torch';
  localizeVision();paintStage();
 }
@@ -481,7 +481,7 @@ async function start(kind){
    if(kind==='test'){phase='test';status=27;render();await light(true);await sleep(1500);await light(false);if(id!==serial)return;stop();phase='idle';status=28;render();return}
    const replying=kind==='reply',data=replying?new Uint8Array():packet.data,tag=replying?receipt:packet.tag;
    const widths=dual?dualPackets(data,tag):screen?transmitScreenPackets(data,tag):[mono?monoCells(data,tag):pulses(data,tag)];
-   const timing=screenTiming('normal');
+   const timing=screenTiming(document.getElementById('stableTiming')?.checked?'stable':'normal');
    const totalMs=widths.reduce((sum,chunk)=>sum+chunk.reduce((s,w)=>s+(dual?DUAL_PERIOD:screen?timing[0]+timing[1]:mono?w[0]+w[1]:w+UNIT),500),0);
    progress='~'+Math.ceil(totalMs/1000)+(lang==='ko'?'초 / 회':' s / pass');
    await holdScreen(id);
@@ -492,7 +492,7 @@ async function start(kind){
    // Repeat the complete preamble and frame so a late listener can synchronize.
    let previousSeconds=0;
    for(let pass=1;id===serial;pass++){
-     const clock=screen?screenPassTiming(data.length,pass):timing,passStart=performance.now();
+     const clock=screen?(document.getElementById('stableTiming')?.checked?screenTiming('stable'):screenPassTiming(data.length,pass)):timing,passStart=performance.now();
      const passChunks=screen && pass%3===0 ? screenPackets(data,tag) : widths;
      let sent=0;const count=passChunks.reduce((sum,chunk)=>sum+chunk.length,0);
      for(const chunk of passChunks){
