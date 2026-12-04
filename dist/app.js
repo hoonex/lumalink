@@ -164,14 +164,19 @@ async function setCameraRate(track) {
  const requested=choice==='auto'?Math.min(120,caps.frameRate?.max||60):Number(choice);
  try{await track.applyConstraints({frameRate:{ideal:requested}})}catch{}
 }
-async function openCamera(id,facing,highRate=false){
+async function openCamera(id,facing,highRate=false,onEnded=null){
  const requested=$('cameraRate').value==='auto'?60:Number($('cameraRate').value);
  const s=await requestFacingCamera(navigator.mediaDevices,facing,highRate?requested:30,{strict:highRate,current:()=>id===serial});
  if(id!==serial){s.getTracks().forEach(t=>t.stop());throw Error('cancel')}
  stream=s;
  const track=s.getVideoTracks()[0];
+ if(onEnded){
+   const disconnect=()=>{if(id===serial)onEnded()};
+   track.addEventListener('ended',disconnect,{once:true});
+   if(track.readyState==='ended'){disconnect();throw Error('cancel')}
+ }
  if(highRate)await setCameraRate(track);
- if(id!==serial){s.getTracks().forEach(t=>t.stop());throw Error('cancel')}
+ if(id!==serial)throw Error('cancel');
  const v=document.querySelector('video');v.srcObject=s;await v.play();
  if(id!==serial)throw Error('cancel');
  if(highRate){cameraOpened=true;openedFacing=knownFacing(track.getSettings?.().facingMode)}
@@ -398,13 +403,12 @@ async function start(kind){
  if(moveAckFocus&&!document.hidden)$('go').focus({preventScroll:true});
  try{
    let track;
-   if(listening||!display){track=await openCamera(id,listening?preferredFacing(savedFacing,kind==='ack'):'environment',listening);if(id!==serial)return}
-   if(listening){await holdScreen(id);if(id!==serial)return;const caps=track.getCapabilities?.()||{};if(caps.focusMode?.includes('continuous')){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}}if(id!==serial)return;if(kind==='receive')attemptLog.mark('camera',performance.now());
-   track.addEventListener('ended',()=>{
+   if(listening||!display){
+     const onEnded=listening?()=>{if(kind==='receive')pauseReceive('camera disconnected');else finishAck(41)}:null;
+     track=await openCamera(id,listening?preferredFacing(savedFacing,kind==='ack'):'environment',listening,onEnded);
      if(id!==serial)return;
-     if(kind==='receive')pauseReceive('camera disconnected');
-     else finishAck(41);
-   },{once:true});
+   }
+   if(listening){await holdScreen(id);if(id!==serial)return;const caps=track.getCapabilities?.()||{};if(caps.focusMode?.includes('continuous')){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}}if(id!==serial)return;if(kind==='receive')attemptLog.mark('camera',performance.now());
    phase='arming';status=40;render();scan(id,kind==='ack');return}
    if(track&&!track.getCapabilities?.().torch)throw Error('torch');
    async function light(on,color){
