@@ -4,9 +4,17 @@ const words={
  ko:['보내기','받기','메시지','메시지를 입력하세요','화면 점멸','손전등','플래시 테스트','전송 시작','카메라 켜기','중지','수신 확인 받기','확인 신호 보내기','다시 받기','상대 카메라에 깜빡이는 부분과 주변 배경이 함께 보이게 하세요.','빛 신호를 찾고 있어요.','점멸 감지 · 신호 맞추는 중','메시지 수신 중','메시지를 받았어요.','전송 중','다음 반복을 기다리는 중','상대 화면의 확인 신호를 카메라에 비추세요.','수신을 확인했어요.','확인 신호 전송 중','카메라를 여는 중','카메라 접근을 허용해 주세요.','카메라를 열 수 없어요.','손전등 제어가 지원되지 않아요. 4색 또는 흑백 점멸을 선택하세요.','플래시 테스트 중','테스트 종료','64바이트 이내로 입력하세요.','광원','수신한 메시지','다른 메시지','상대 기기에서 먼저 받기를 켜세요.','확인 신호를 기다리는 중','다른 메시지의 확인 신호예요.','전송 중지','회','메시지를 다시 읽는 중','카메라를 켜고 상대의 점멸을 비추세요.','수신 준비 중'],
  en:['Send','Receive','Message','Type a message','Screen pulses','Flashlight','Test flash','Start sending','Start camera','Stop','Listen for receipt','Send light receipt','Receive again','Keep the flashing area and some background in the other camera’s view.','Looking for a light signal.','Blink detected · synchronizing','Receiving message','Message received.','Transmitting','Waiting for the next repeat','Point the camera at the receiver’s flashing receipt.','Delivery confirmed.','Sending receipt','Opening camera','Allow camera access to continue.','Camera unavailable.','Flashlight control is unavailable. Choose Four-color or Monochrome.','Testing flashlight','Test ended','Keep the message within 64 bytes.','Light source','Received message','New message','Start Receive on the other device first.','Waiting for receipt','Receipt belongs to a different message.','Stop sending','pass','Reading the message again','Start the camera and point it at the other device’s pulses.','Preparing receiver']
 };
+let turboMode='standard'; // 'turbo'|'fast'|'stable' — 3-level speed selector
 let lang=localStorage.lumaLang||(navigator.language.startsWith('ko')?'ko':'en'),receive=false,phase='idle',status=null,progress='',serial=0,stream=null,frame=0,videoFrame=0,receipt=null,packet=null,message='',receivedRepairs=0;
 const txt=i=>words[lang][i],bytes=()=>new TextEncoder().encode($('msg').value);
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
+function updateTurboEstimate(){
+ var el=document.getElementById('turboEstimate'); if(!el) return;
+ var len=bytes().length; var sel=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn||'standard';
+ var mode=sel==='turbo'?'turbo':sel==='fast'?'fast':sel==='stable'?'stable':'normal';
+ var d=screenDuration(len,mode);
+ if(d){ var sec=Math.max(0.1,d.milliseconds/1000); el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+sec.toFixed(1)+'초 · '+Math.round(8000/(d.on+d.off))*2+' bps (FEC)'; el.hidden=false; } else el.hidden=true;
+}
 function render(){
  document.body.dataset.mode=receive?'rx':'tx';
  const source=$('source').value,edit=!receive&&phase==='idle',screen=source==='screen',mono=source==='mono',dual=source==='dual',reply=phase==='received';
@@ -52,6 +60,7 @@ function render(){
  $('copyLiveAttempt').textContent=lang==='ko'?'현재 진단 복사':'Copy current diagnostics';
  $('liveAttemptText').setAttribute('aria-label',lang==='ko'?'현재 수신 진단':'Current reception snapshot');
  $('attemptText').setAttribute('aria-label',lang==='ko'?'수신 진단':'Reception report');
+ updateTurboEstimate();
  renderCameraChoice();
  $('viewer').hidden=!['listen','ackListen'].includes(phase);$('vision').hidden=$('viewer').hidden;
  $('viewer').setAttribute('aria-label',lang==='ko'?'빛 위치 선택. Enter를 누르면 중앙을 선택합니다.':'Select light position. Press Enter to select the center.');
@@ -481,7 +490,7 @@ async function start(kind){
    if(kind==='test'){phase='test';status=27;render();await light(true);await sleep(1500);await light(false);if(id!==serial)return;stop();phase='idle';status=28;render();return}
    const replying=kind==='reply',data=replying?new Uint8Array():packet.data,tag=replying?receipt:packet.tag;
    const widths=dual?dualPackets(data,tag):screen?transmitScreenPackets(data,tag):[mono?monoCells(data,tag):pulses(data,tag)];
-   const timing=screenTiming(document.getElementById('stableTiming')?.checked?'stable':'normal');
+   const _sel=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn; const timing=screenTiming(_sel==='turbo'?'turbo':_sel==='fast'?'fast':_sel==='stable'?'stable':(document.getElementById('stableTiming')?.checked?'stable':'normal')); turboMode=(_sel||'standard');
    const totalMs=widths.reduce((sum,chunk)=>sum+chunk.reduce((s,w)=>s+(dual?DUAL_PERIOD:screen?timing[0]+timing[1]:mono?w[0]+w[1]:w+UNIT),500),0);
    progress='~'+Math.ceil(totalMs/1000)+(lang==='ko'?'초 / 회':' s / pass');
    await holdScreen(id);
@@ -492,11 +501,11 @@ async function start(kind){
    // Repeat the complete preamble and frame so a late listener can synchronize.
    let previousSeconds=0;
    for(let pass=1;id===serial;pass++){
-     const clock=screen?(document.getElementById('stableTiming')?.checked?screenTiming('stable'):screenPassTiming(data.length,pass)):timing,passStart=performance.now();
+     const _sel2=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn; const clock=screen?(_sel2==='turbo'?screenTiming('turbo'):_sel2==='fast'?screenTiming('fast'):_sel2==='stable'?screenTiming('stable'):(document.getElementById('stableTiming')?.checked?screenTiming('stable'):screenPassTiming(data.length,pass))):timing,passStart=performance.now();
      const passChunks=screen && pass%3===0 ? screenPackets(data,tag) : widths;
      let sent=0;const count=passChunks.reduce((sum,chunk)=>sum+chunk.length,0);
      for(const chunk of passChunks){
-       await light(false);await sleep(500);
+       await light(false);await sleep(turboMode==='turbo'?120:500);
        for(const symbol of chunk){
          await light(true,screen||dual?symbol:0);
          await sleep(dual?DUAL_ON:screen?clock[0]:mono?symbol[0]:symbol);await light(false);
