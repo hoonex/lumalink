@@ -147,3 +147,11 @@ body:is([data-state=reacquiring],[data-state=retry],[data-state=error]) h1,body[
 #lamp[data-zone=left]>i:first-child,#lamp[data-zone=right]>i:last-child{background:#f5f5f5}
 #lamp[data-zone=left]>i:last-child,#lamp[data-zone=right]>i:first-child{background:#151515}
 #attemptTools{margin-block:4px 14px}#attemptTools button{min-height:40px}
+
+
+/* Ultra Turbo UI */
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.seg-btn{font-size:13px;padding:10px 6px;white-space:nowrap}
+.seg-btn.active{background:#38bdf8;color:#0f172a;font-weight:800}
+#turboEstimate,#rxSpeed{margin:6px 0 0;font-size:13px;color:#94a3b8}
+#turboEstimate{color:#38bdf8;font-weight:700}
