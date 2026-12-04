@@ -99,12 +99,17 @@ function setSegVisual(mode){ segBtns.forEach(function(b){ b.classList.toggle('ac
 segBtns.forEach(function(b){ b.addEventListener('click', function(){ setSeg(b.dataset.modeBtn); }); });
 if(stable){ stable.addEventListener('change', function(){ setSegVisual(stable.checked?'stable':'turbo'); }); }
 var badge=document.getElementById('statusBadge'), orb=document.getElementById('statusOrb'), status=document.getElementById('status');
+var _bannerState='\x00';
 function syncBanner(){ var phase=document.body.dataset.phase||''; var txt=(status.textContent||'').trim(); var label='IDLE'; var cls='';
 if(phase==='received'||phase==='confirmed'||/received|받았어요/.test(txt)){ label='DONE'; cls='is-done'; }
 else if(phase==='listen'||phase==='sending'||phase==='ackListen'||phase==='replying'||/(looking|detect|receiving|transmit|찾고|감지|수신 중|전송 중)/.test(txt)){ label='ACTIVE'; cls='is-live'; }
-badge.textContent=label; badge.className='status-badge '+cls; orb.className='status-orb '+cls; }
-new MutationObserver(syncBanner).observe(document.body,{attributes:true,attributeFilter:['data-phase','data-mode'],childList:true,subtree:true});
-new MutationObserver(syncBanner).observe(status,{childList:true,characterData:true,subtree:true});
+var sig=label+'|'+cls; if(sig===_bannerState)return; _bannerState=sig;
+if(badge.textContent!==label)badge.textContent=label;
+var bc='status-badge '+cls; if(badge.className!==bc)badge.className=bc;
+var oc='status-orb '+cls; if(orb.className!==oc)orb.className=oc; }
+var _bannerQueued=false; function scheduleBanner(){ if(_bannerQueued)return; _bannerQueued=true; requestAnimationFrame(function(){ _bannerQueued=false; syncBanner(); }); }
+new MutationObserver(scheduleBanner).observe(document.body,{attributes:true,attributeFilter:['data-phase','data-mode']});
+new MutationObserver(scheduleBanner).observe(status,{childList:true,characterData:true,subtree:true});
 syncBanner();
 document.getElementById('source').addEventListener('change', function(){
   var isTorch = this.value === 'torch';
@@ -225,12 +230,17 @@ function setSegVisual(mode){ segBtns.forEach(function(b){ b.classList.toggle('ac
 segBtns.forEach(function(b){ b.addEventListener('click', function(){ setSeg(b.dataset.modeBtn); }); });
 if(stable){ stable.addEventListener('change', function(){ setSegVisual(stable.checked?'stable':'turbo'); }); }
 var badge=document.getElementById('statusBadge'), orb=document.getElementById('statusOrb'), status=document.getElementById('status');
+var _bannerState='\x00';
 function syncBanner(){ var phase=document.body.dataset.phase||''; var txt=(status.textContent||'').trim(); var label='IDLE'; var cls='';
 if(phase==='received'||phase==='confirmed'||/received|받았어요/.test(txt)){ label='DONE'; cls='is-done'; }
 else if(phase==='listen'||phase==='sending'||phase==='ackListen'||phase==='replying'||/(looking|detect|receiving|transmit|찾고|감지|수신 중|전송 중)/.test(txt)){ label='ACTIVE'; cls='is-live'; }
-badge.textContent=label; badge.className='status-badge '+cls; orb.className='status-orb '+cls; }
-new MutationObserver(syncBanner).observe(document.body,{attributes:true,attributeFilter:['data-phase','data-mode'],childList:true,subtree:true});
-new MutationObserver(syncBanner).observe(status,{childList:true,characterData:true,subtree:true});
+var sig=label+'|'+cls; if(sig===_bannerState)return; _bannerState=sig;
+if(badge.textContent!==label)badge.textContent=label;
+var bc='status-badge '+cls; if(badge.className!==bc)badge.className=bc;
+var oc='status-orb '+cls; if(orb.className!==oc)orb.className=oc; }
+var _bannerQueued=false; function scheduleBanner(){ if(_bannerQueued)return; _bannerQueued=true; requestAnimationFrame(function(){ _bannerQueued=false; syncBanner(); }); }
+new MutationObserver(scheduleBanner).observe(document.body,{attributes:true,attributeFilter:['data-phase','data-mode']});
+new MutationObserver(scheduleBanner).observe(status,{childList:true,characterData:true,subtree:true});
 syncBanner();
 document.querySelectorAll('.chip').forEach(function(b){ b.addEventListener('click', function(){ var t=document.getElementById('msg'); t.value=b.dataset.chip; t.dispatchEvent(new Event('input',{bubbles:true})); t.focus(); }); });
 })();
