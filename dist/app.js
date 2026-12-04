@@ -428,7 +428,12 @@ async function start(kind){
  try{
    let track;
    if(listening||!display){
-     const onEnded=listening?()=>{if(kind==='receive')pauseReceive('camera disconnected');else finishAck(41)}:null;
+     const onEnded=listening?()=>{
+       const active=document.activeElement;
+       const restore=!document.hidden&&active&&($('viewer').contains?.(active)||$('vision').contains?.(active));
+       if(kind==='receive'){pauseReceive('camera disconnected');if(restore)$('go').focus({preventScroll:true})}
+       else{finishAck(41);if(restore)$('ack').focus({preventScroll:true})}
+     }:null;
      track=await openCamera(id,listening?preferredFacing(savedFacing,kind==='ack'):'environment',listening,onEnded);
      if(id!==serial)return;
    }
