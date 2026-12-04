@@ -12,8 +12,7 @@ function updateTurboEstimate(){
  var el=document.getElementById('turboEstimate'); if(!el) return;
  var len=bytes().length; var sel=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn||'standard';
  var mode=sel==='turbo'?'turbo':sel==='fast'?'fast':sel==='stable'?'stable':'normal';
- var d=screenDuration(len,mode);
- if(d){ var sec=Math.max(0.1,d.milliseconds/1000); el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+sec.toFixed(1)+'초 · '+Math.round(8000/(d.on+d.off))*2+' bps (FEC)'; el.hidden=false; } else el.hidden=true;
+ var timing=screenTiming(mode); var on=timing[0],off=timing[1]; var sym=(len>0? (10 + (len+10)*4):0); var ms=sym*(on+off)+200; var sec=Math.max(0.1,ms/1000); el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+sec.toFixed(1)+'초 · '+Math.round(4000/(on+off))*2+' bps (FEC 4-Level)'; el.hidden=false;
 }
 function render(){
  document.body.dataset.mode=receive?'rx':'tx';
