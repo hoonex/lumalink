@@ -59,15 +59,23 @@ main.layout{
   background:#050506;border:1px solid var(--edge);border-radius:var(--radius);padding:10px;
 }
 
-/* narrow / portrait: status → light stage → input, all above the dock */
+/* narrow / portrait: status → light stage → input. The page never squeezes
+   its cards into the viewport: the centre column scrolls and every card keeps
+   its natural height, so nothing can overlap on a short phone screen. */
 @media (max-width:819px){
-  main.layout{display:flex;flex-direction:column;gap:8px;padding:0 16px 8px}
+  main.layout{display:flex;flex-direction:column;gap:8px;padding:0 16px 8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  main.layout::-webkit-scrollbar{width:0}
+  main.layout>*{flex:0 0 auto}
+  /* .col-control is display:contents, so its children are the real flex
+     items. Without this they kept flex-shrink:1 and collapsed until their
+     contents painted over the next card. */
+  .col-control>*{flex:0 0 auto}
   .col-visual{padding:6px;gap:5px}
   .col-control{display:contents}
   .col-control>nav{order:1}
   .col-control>.stage{order:2}
-  .col-visual{order:3;flex:1 1 0;min-height:170px;margin:0 16px}
-  #livePanel{order:4}
+  .col-visual{order:3;flex:0 0 auto;min-height:0;margin:0 16px;overflow:visible}
+  #livePanel{order:4;flex:0 0 auto}
   #editor{order:5}
   #sendSettings{order:6}
   #result{order:7}
@@ -80,11 +88,16 @@ main.layout{
   .col-control>nav{margin:0 16px}
 }
 
-/* wide / landscape: two columns, no scrolling */
+/* wide / landscape: two columns. Each column scrolls on its own instead of
+   compressing its cards into the remaining height. */
 @media (min-width:820px) and (orientation:landscape){
   main.layout{grid-template-columns:minmax(320px,.9fr) 1.1fr;grid-template-rows:minmax(0,1fr);gap:16px}
-  .col-control{overflow-y:auto;padding-right:2px}
+  .col-control{overflow-y:auto;padding-right:2px;scrollbar-width:none}
   .col-control::-webkit-scrollbar{width:0}
+  .col-visual{overflow-y:auto;scrollbar-width:none}
+  .col-visual::-webkit-scrollbar{width:0}
+  #viewer{flex:1 1 0;min-height:220px}
+  #vision{flex:0 0 auto}
   .dock-inner{max-width:calc(50% - 24px);margin-inline:0}
 }
 
@@ -150,13 +163,26 @@ summary{cursor:pointer;padding:8px 0;font-size:12px;color:var(--muted);display:f
 /* ---------- camera stage ---------- */
 #viewer{
   position:relative;flex:1 1 0;min-height:0;background:#000;border:1px solid var(--edge);
-  border-radius:10px;overflow:hidden;display:grid;place-items:center;touch-action:manipulation;
+  border-radius:10px;overflow:hidden;display:block;touch-action:manipulation;
 }
-#viewer video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+/* The video is contained, never cropped: a portrait phone camera (3:4) used to
+   be squeezed into a flat box and only its top half survived. The viewer's
+   aspect ratio is set from the real videoWidth/videoHeight when metadata
+   arrives (see fitViewerOverlay in app.js), so the frame fills the box; any
+   leftover space is a letterbox, never a crop. */
+#viewer video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
 #viewer #mark{position:absolute;inset:0;width:100%;height:100%}
 .scan-overlay{position:absolute;inset:0;pointer-events:none}
-.scan-corners{position:absolute;inset:12%}
-.scan-corners .c{position:absolute;width:26px;height:26px;border-color:#fff;border-style:solid;border-width:0;opacity:.8}
+.scan-frame{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  height:70%;aspect-ratio:4/3;width:auto;max-width:86%;
+  border:1px dashed rgba(255,255,255,.42);border-radius:12px;
+}
+.scan-corners{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  height:76%;aspect-ratio:4/3;width:auto;max-width:92%;
+}
+.scan-corners .c{position:absolute;width:24px;height:24px;border-color:#fff;border-style:solid;border-width:0;opacity:.75}
 .scan-corners .tl{left:0;top:0;border-top-width:2px;border-left-width:2px}
 .scan-corners .tr{right:0;top:0;border-top-width:2px;border-right-width:2px}
 .scan-corners .bl{left:0;bottom:0;border-bottom-width:2px;border-left-width:2px}
@@ -257,9 +283,12 @@ body.is-fullscreen{overflow:hidden}
   font-family:var(--mono);font-size:11px;color:#7ef0a8;letter-spacing:.08em;
   white-space:nowrap;overflow:hidden;min-height:14px;
 }
-.live-text{display:flex;align-items:baseline;gap:8px;min-height:30px;overflow-wrap:anywhere}
-.live-chars{font-size:19px;font-weight:650;color:#fff;letter-spacing:.01em}
+/* The assembled characters own one line; bytes/rest live on a fixed row of
+   their own so a long run can never push the counters into ragged wrapping. */
+.live-text{display:block;min-height:30px;overflow-wrap:anywhere}
+.live-chars{font-size:19px;font-weight:650;color:#fff;letter-spacing:.01em;overflow-wrap:anywhere}
 .live-empty{font-size:19px;color:var(--faint)}
+.live-foot{display:block;margin-top:2px;font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-meta{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
 .live-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:11px}
 .live-rgb{color:#cfd3d8;white-space:nowrap;overflow:hidden}
@@ -326,18 +355,23 @@ body.is-fullscreen{overflow:hidden}
 }
 
 .live-empty{font-weight:400;color:var(--faint);font-size:13px;line-height:1.4}
+@media (max-width:819px){.live-foot{font-size:10.5px}}
 .live-rest{font-family:var(--mono);font-size:11px;color:var(--faint)}
 @media (min-width:820px) and (orientation:landscape){
   .col-control>.live .live-empty{font-size:14px}
 }
 
-/* A phone in receive mode spends its middle on the viewfinder, not on notes. */
+/* A phone in receive mode spends its middle on the viewfinder, not on notes.
+   The viewfinder keeps a real 4:3 box (≈244px tall at 390px wide) instead of
+   collapsing to a 150px strip, and the screen scrolls under the fixed dock. */
 @media (max-width:819px){
   #cameraPick{gap:6px}
   .camera-pick small{display:none}
   #cameraPick select{min-height:34px;font-size:13px}
-  #vision{gap:4px}
-  #viewer{min-height:150px}
+  #vision{gap:4px;flex:0 0 auto}
+  #viewer{flex:0 0 auto;width:100%;aspect-ratio:3/4;min-height:260px;max-height:62vh}
+  body[data-mode="tx"] .col-visual{flex:1 1 auto;min-height:260px}
+  body[data-mode="tx"] #viewer{min-height:0}
   .stable-mode{padding:6px 8px;font-size:11px}
   #diagnostics summary{padding:4px 0;font-size:11px}
   #signal{font-size:11px}

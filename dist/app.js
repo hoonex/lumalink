@@ -16,7 +16,15 @@ function updateTurboEstimate(){
 }
 function liveDecode(bytes){
   if(!bytes||!bytes.length)return '';
-  try{return new TextDecoder('utf-8',{fatal:false}).decode(Uint8Array.from(bytes))}catch{return ''}
+  let text='';
+  try{text=new TextDecoder('utf-8',{fatal:false}).decode(Uint8Array.from(bytes))}catch{return ''}
+  // Unverified camera noise is not text: show printable characters only and
+  // collapse every undecided/invalid byte to a single middle dot. Without this
+  // the live readout filled up with replacement glyphs and control squares.
+  return text
+    .replace(/\uFFFD+/g,'\u00b7')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g,'\u00b7')
+    .replace(/\u00b7{2,}/g,'\u00b7');
 }
 // The receiving reader hands over the bytes it has verified so far. Every
 // packet format starts with a length or a marker, so a live preview can be
@@ -113,17 +121,19 @@ function paintLive(f,checkpoint,debug,now){
   const missing=part&&part.total?Math.max(0,part.total-(part.offset||0)-part.filled):0;
   const caret=receive&&phase==='listen'?'\u258c':'';
   const emptyHint=lang==='ko'?'수신한 글자가 여기에 실시간으로 조립됩니다':'Characters assemble here as bytes arrive';
-  const node=$('liveText');
-  const key=shown+caret+tail+(shown?'':'|empty');
-  if(node.dataset.value!==key){
-    node.dataset.value=key;
-    node.innerHTML='';
-    const span=document.createElement('span');
-    span.className=shown?'live-chars':'live-empty';
-    span.textContent=shown?shown+caret:emptyHint;
-    node.appendChild(span);
-    if(shown&&missing>0){const rest=document.createElement('span');rest.className='live-rest';rest.textContent='\u00b7\u00b7\u00b7 '+missing+' B';node.appendChild(rest)}
-    if(tail){const meta=document.createElement('span');meta.className='live-meta';meta.textContent=tail;node.appendChild(meta)}
+  // Characters on their own line, byte counters on a fixed second line: the
+  // old single flex row shrank both spans until "B" broke onto its own line.
+  const chars=$('liveChars'),foot=$('liveFoot');
+  const charText=shown?shown+caret:emptyHint;
+  if(chars&&chars.textContent!==charText){
+    chars.textContent=charText;
+    chars.classList.toggle('live-chars',!!shown);
+    chars.classList.toggle('live-empty',!shown);
+  }
+  if(foot){
+    const footText=[shown&&missing>0?'\u00b7\u00b7\u00b7 '+missing+' B':'',tail.replace(/^ \u00b7 /,'')].filter(Boolean).join(' \u00b7 ');
+    if(foot.textContent!==footText)foot.textContent=footText;
+    foot.hidden=!footText;
   }
 }
 let txBitsTail='';
@@ -740,3 +750,41 @@ $('test').onclick=()=>start('test');$('source').onchange=()=>{status=phase==='re
 $('msg').oninput=()=>{status=null;render()};$('tx').onclick=()=>switchMode(false);$('rx').onclick=()=>switchMode(true);
 $('lang').onclick=()=>{lang=lang==='ko'?'en':'ko';localStorage.lumaLang=lang;$('copyNote').textContent='';render()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!['idle','received','confirmed','sent','paused'].includes(phase)){if(activeKind==='receive')pauseReceive('page hidden');else if(activeKind==='reply'){stop();phase='received';status=17;render()}else if(ackInFlight())finishAck();else idle()}});window.addEventListener('pagehide',stop);render();
+
+// ---- viewfinder geometry -------------------------------------------------
+// A phone's rear camera often delivers a portrait frame (e.g. 480x640). The
+// viewer used to keep a flat 4:3 box, so object-fit cropped the lower half
+// away. Here the viewer takes the video's real aspect ratio in portrait and
+// the scan overlay is pinned to the contained video rectangle, which is the
+// exact same rectangle capture.js samples (videoBounds), so the guide box and
+// the ROI line up 1:1 with what the camera actually sees.
+let lastFit='';
+function fitViewerOverlay(){
+  const viewer=$('viewer'),video=document.querySelector('video');
+  if(!viewer||!video||viewer.hidden||typeof viewer.querySelector!=='function')return;
+  const overlay=viewer.querySelector('.scan-overlay');
+  if(!overlay)return;
+  const vw=video.videoWidth||0,vh=video.videoHeight||0,w=viewer.clientWidth,h=viewer.clientHeight;
+  if(!vw||!vh||!w||!h)return;
+  if(window.matchMedia?.('(orientation:portrait)').matches){
+    const ratio=vw+' / '+vh;
+    if(viewer.style.aspectRatio!==ratio){viewer.style.aspectRatio=ratio;return}
+  }else if(viewer.style.aspectRatio){viewer.style.aspectRatio='';return}
+  const scale=Math.min(w/vw,h/vh),dw=Math.max(1,Math.round(vw*scale)),dh=Math.max(1,Math.round(vh*scale));
+  const key=[w,h,dw,dh].join(',');
+  if(key===lastFit)return;
+  lastFit=key;
+  overlay.style.right='auto';overlay.style.bottom='auto';
+  overlay.style.left=Math.round((w-dw)/2)+'px';overlay.style.top=Math.round((h-dh)/2)+'px';
+  overlay.style.width=dw+'px';overlay.style.height=dh+'px';
+}
+const viewEl=$('viewer'),videoEl=document.querySelector('video');
+if(typeof videoEl?.addEventListener==='function'){
+  videoEl.addEventListener('loadedmetadata',()=>{lastFit='';fitViewerOverlay()});
+  videoEl.addEventListener('resize',()=>{lastFit='';fitViewerOverlay()});
+}
+window.addEventListener('resize',()=>{lastFit='';fitViewerOverlay()});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{lastFit='';fitViewerOverlay()},150));
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>{lastFit='';fitViewerOverlay()},60));
+if(typeof ResizeObserver==='function'&&viewEl)new ResizeObserver(fitViewerOverlay).observe(viewEl);
+fitViewerOverlay();

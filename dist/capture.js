@@ -272,21 +272,45 @@ class AnalysisView {
     }
     ctx.font='14px system-ui';ctx.fillStyle='#fff';
     const text=analysisScopeText(analysisScope(debug),lang,true);
-    ctx.fillStyle='#141322b8';ctx.fillRect(box.x+7,box.y+7,ctx.measureText(text).width+16,25);
-    ctx.fillStyle='#fff';ctx.fillText(text,box.x+15,box.y+25);
+    const scopeWidth=ctx.measureText(text).width+16;
+    // Anchor "detail area" to the guide frame it describes (top-left inside
+    // the dashed rectangle) instead of the video corner or a detection box:
+    // the old free-floating chip could land on top of the target label.
+    let scopeX=box.x+7,scopeY=box.y+7;
+    const frameEl=this.canvas.parentElement?.querySelector('.scan-frame');
+    if(frameEl){
+      const fr=frameEl.getBoundingClientRect(),cr=this.canvas.getBoundingClientRect();
+      scopeX=Math.max(box.x+7,Math.min(fr.left-cr.left+7,box.x+box.w-scopeWidth-7));
+      scopeY=Math.max(box.y+7,fr.top-cr.top+7);
+    }
+    const hits=(ax,ay,aw,ah,bx,by,bw,bh)=>ax<bx+bw&&bx<ax+aw&&ay<by+bh&&by<ay+ah;
+    ctx.fillStyle='#141322b8';ctx.fillRect(scopeX,scopeY,scopeWidth,25);
+    ctx.fillStyle='#fff';ctx.fillText(text,scopeX+8,scopeY+18);
     const target = debug.target;
     if (target) {
       const [x,y]=point(target.x,target.y);
+      const targetW=Math.max(8,target.w*box.w),targetH=Math.max(8,target.h*box.h);
       const color=target.locked&&!target.reacquiring?'#b5a8ff':'#ffcd8d';
       ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.setLineDash(target.seen?[]:[4,4]);
-      ctx.strokeRect(x,y,Math.max(8,target.w*box.w),Math.max(8,target.h*box.h));
+      ctx.strokeRect(x,y,targetW,targetH);
       ctx.setLineDash([]);
       const label=lang==='ko'?(target.reacquiring?'재탐색':target.locked?'수신 중':'광원 후보'):(target.reacquiring?'Reacquiring':target.locked?'Receiving':'Candidate');
-      const labelWidth=ctx.measureText(label).width+12;
-      const labelX=Math.max(box.x,Math.min(x,box.x+box.w-labelWidth));
-      const below=y+target.h*box.h+2;
-      const labelY=below+23<=box.y+box.h?below:Math.max(box.y,y-25);
-      ctx.fillStyle='#141322d0';ctx.fillRect(labelX,labelY,labelWidth,23);
+      const labelWidth=ctx.measureText(label).width+12,labelHeight=23;
+      // Prefer the top-left corner of the box itself (inside); when the box is
+      // too small, sit under it, then above it, and never over the scope chip.
+      let labelX,labelY;
+      if(targetW>=labelWidth+8&&targetH>=labelHeight+6){labelX=x+4;labelY=y+4;}
+      else{
+        labelX=Math.max(box.x,Math.min(x,box.x+box.w-labelWidth));
+        const below=y+targetH+2;
+        labelY=below+labelHeight<=box.y+box.h?below:Math.max(box.y,y-labelHeight-2);
+      }
+      if(hits(labelX,labelY,labelWidth,labelHeight,scopeX,scopeY,scopeWidth,25)){
+        if(scopeX+scopeWidth+4+labelWidth<=box.x+box.w)labelX=scopeX+scopeWidth+4;
+        else if(scopeY+25+3+labelHeight<=box.y+box.h)labelY=scopeY+28;
+        else labelY=Math.max(box.y,scopeY-labelHeight-3);
+      }
+      ctx.fillStyle='#141322d0';ctx.fillRect(labelX,labelY,labelWidth,labelHeight);
       ctx.fillStyle=color;ctx.fillText(label,labelX+6,labelY+17);
       if(target.rgb) {
         this.history.push({time:now,rgb:target.rgb});

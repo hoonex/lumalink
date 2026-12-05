@@ -33,6 +33,16 @@ assert.equal(part.text,'SOS');
 // 5. Nothing verified yet is not an error.
 assert.equal(api.previewPartial(null,[]),null);
 
+// 5b. Camera noise is masked: only printable characters survive, invalid or
+// control bytes collapse to one middle dot, valid UTF-8 is untouched.
+assert.equal(api.liveDecode([0xff,0x41,0x00,0x42]),'\u00b7A\u00b7B');
+assert.equal(api.liveDecode([0xff,0xfe,0xfd]),'\u00b7');
+assert.equal(api.liveDecode(Array.from(new TextEncoder().encode('빛A'))),'빛A');
+const noisy=[0xe4,1,2,3,4,0xff,65,66,67];
+part=api.previewPartial(null,noisy);
+assert.equal(part.text,'\u00b7ABC');
+assert.equal(part.total,4);
+
 // 6. The tracker exposes the reader's live symbols and growing bytes.
 const tracker=new api.ScreenTracker();
 const reader={
@@ -50,4 +60,4 @@ assert.equal(live.period,130);
 assert.equal(live.rejected,4);
 assert.equal(live.candidate.header,false);
 assert.equal(tracker.liveView(null),null);
-console.log('PASS live preview assembles text per packet format and exposes reader symbols/bytes');
+console.log('PASS live preview assembles text per packet format, masks camera noise, and exposes reader symbols/bytes');

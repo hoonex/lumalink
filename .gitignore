@@ -7,3 +7,4 @@ node_modules/
 *.rgba
 *.tar.gz
 .openai/
+qa/
