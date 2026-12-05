@@ -88,19 +88,6 @@ main.layout{
   .col-control>nav{margin:0 16px}
 }
 
-/* wide / landscape: two columns. Each column scrolls on its own instead of
-   compressing its cards into the remaining height. */
-@media (min-width:820px) and (orientation:landscape){
-  main.layout{grid-template-columns:minmax(320px,.9fr) 1.1fr;grid-template-rows:minmax(0,1fr);gap:16px}
-  .col-control{overflow-y:auto;padding-right:2px;scrollbar-width:none}
-  .col-control::-webkit-scrollbar{width:0}
-  .col-visual{overflow-y:auto;scrollbar-width:none}
-  .col-visual::-webkit-scrollbar{width:0}
-  #viewer{flex:1 1 0;min-height:220px}
-  #vision{flex:0 0 auto}
-  .dock-inner{max-width:calc(50% - 24px);margin-inline:0}
-}
-
 /* ---------- tab ---------- */
 nav{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--sub)}
 nav button{border:0;border-radius:0;min-height:42px;font-weight:600;color:var(--muted)}
@@ -349,7 +336,7 @@ body.is-fullscreen{overflow:hidden}
 /* The live text is the point of the receiving screen: let it take the height
    the control column has left over on a tablet or desktop. */
 @media (min-width:820px) and (orientation:landscape){
-  .col-control>.live{flex:1 1 auto;min-height:0}
+  .col-control>.live{flex:1 1 auto;min-height:auto}
   .col-control>.live .live-text{flex:1;align-items:flex-start}
   .col-control>.live .live-chars,.col-control>.live .live-empty{font-size:26px;line-height:1.3}
 }
@@ -376,4 +363,46 @@ body.is-fullscreen{overflow:hidden}
   #diagnostics summary{padding:4px 0;font-size:11px}
   #signal{font-size:11px}
   .camera-tools button{min-height:30px;padding:4px 9px;font-size:11px}
+}
+
+/* Tablet portrait and landscape geometry lives after the base rules so it can
+   win over their defaults (same specificity, later wins). */
+/* A tablet held upright (e.g. 820x1180) is wider than the phone breakpoint but
+   still needs the single-column flow; the base two-item grid cannot fit its
+   camera card and would let the cards paint over each other. */
+@media (min-width:820px) and (orientation:portrait){
+  main.layout{display:flex;flex-direction:column;gap:12px;padding:0 24px 12px;overflow-y:auto;max-width:720px;margin-inline:auto;width:100%;scrollbar-width:none}
+  main.layout::-webkit-scrollbar{width:0}
+  main.layout>*{flex:0 0 auto}
+  .col-control{display:contents}
+  .col-control>*{flex:0 0 auto}
+  .col-control>nav{order:1;margin:0 auto;width:100%;max-width:660px}
+  .col-control>.stage{order:2}
+  .col-visual{order:3;flex:0 0 auto;min-height:0;margin:0 auto;width:100%;max-width:660px}
+  #livePanel{order:4}
+  #editor{order:5}
+  #sendSettings{order:6}
+  #result{order:7}
+  #attemptTools{order:8}
+  #viewer{flex:0 0 auto;width:100%;max-width:560px;margin-inline:auto;aspect-ratio:3/4;min-height:260px;max-height:58vh}
+  #vision{flex:0 0 auto}
+  #cameraPick,#vision,.visual-bar{max-width:560px;margin-inline:auto;width:100%}
+  body[data-mode="tx"] .col-visual{flex:1 1 auto;min-height:260px}
+}
+
+/* wide / landscape: two columns. Each column scrolls on its own instead of
+   compressing its cards into the remaining height. */
+@media (min-width:820px) and (orientation:landscape){
+  main.layout{grid-template-columns:minmax(320px,.9fr) 1.1fr;grid-template-rows:minmax(0,1fr);gap:16px}
+  .col-control{overflow-y:auto;padding-right:2px;scrollbar-width:none}
+  .col-control::-webkit-scrollbar{width:0}
+  /* A short landscape phone has less height than the control column needs;
+     let it scroll instead of squeezing nav/stage to zero (which painted the
+     editor over the mode tabs). */
+  .col-control>*{flex:0 0 auto}
+  .col-visual{overflow-y:auto;scrollbar-width:none}
+  .col-visual::-webkit-scrollbar{width:0}
+  #viewer{flex:1 1 0;min-height:220px}
+  #vision{flex:0 0 auto}
+  .dock-inner{max-width:calc(50% - 24px);margin-inline:0}
 }

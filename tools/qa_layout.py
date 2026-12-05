@@ -13,8 +13,10 @@ from playwright.async_api import async_playwright
 VIEWPORTS = [
     ("portrait-390x844", 390, 844, True),
     ("portrait-390x740", 390, 740, True),
+    ("phone-landscape-844x390", 844, 390, False),
     ("tablet-1024x768", 1024, 768, False),
     ("tablet-1280x800", 1280, 800, False),
+    ("tablet-portrait-820x1180", 820, 1180, False),
 ]
 
 AUDIT = r"""
