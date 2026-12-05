@@ -6,10 +6,13 @@ const words={
 };
 let turboMode='standard'; // 'turbo'|'fast'|'stable' — 3-level speed selector
 let lang=localStorage.lumaLang||(navigator.language.startsWith('ko')?'ko':'en'),receive=false,phase='idle',status=null,progress='',serial=0,stream=null,frame=0,videoFrame=0,receipt=null,packet=null,message='',receivedRepairs=0;
+let gridReading=null;
 const txt=i=>words[lang][i],bytes=()=>new TextEncoder().encode($('msg').value);
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function updateTurboEstimate(){
  var el=document.getElementById('turboEstimate'); if(!el) return;
+ var src=document.getElementById('source')?.value;
+ if(src==='grid'){ var glen=bytes().length; var gsec=(Math.ceil((5+glen+2)/2)*GRID_DWELL+460)/1000; el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+gsec.toFixed(1)+'초 · 2 B/frame · '+Math.round(2000/GRID_DWELL)+' B/s'; el.hidden=false; return; }
  var len=bytes().length; var sel=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn||'standard';
  var mode=sel==='turbo'?'turbo':sel==='fast'?'fast':sel==='stable'?'stable':'normal';
  var _t=({turbo:[35,15],fast:[65,65],stable:[130,130],normal:[120,100]})[mode]||[120,100]; var on=_t[0],off=_t[1]; var sym=(len>0? (10 + (len+10)*4):0); var ms=sym*(on+off)+200; var sec=Math.max(0.1,ms/1000); el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+sec.toFixed(1)+'초 · '+Math.round(4000/(on+off))*2+' bps (FEC 4-Level)'; el.hidden=false;
@@ -74,6 +77,7 @@ function paintLive(f,checkpoint,debug,now){
   const stage=bytes.length>=1?(bytes.length>=8||bytesKnown>=1?'data':'header'):(symbols.length?'sync':'sync');
   const order=['sync','header','data','fec'];
   const at=order.indexOf(stage);
+  $('liveStages').hidden=!!(gridReading&&['reading','locked','message'].includes(gridReading.status));
   $('liveStages').querySelectorAll('[data-stage]').forEach(node=>{
     const index=order.indexOf(node.dataset.stage);
     node.classList.toggle('on',index===at);
@@ -95,8 +99,13 @@ function paintLive(f,checkpoint,debug,now){
     const luma=Math.round(.2126*r+.7152*g+.0722*b);
     $('liveRgb').textContent='R '+r+' \u00b7 G '+g+' \u00b7 B '+b+' \u00b7 L '+luma;
     const badge=$('liveBadge');
+    const gridActive=typeof gridReading!=='undefined'&&gridReading&&['reading','locked','message'].includes(gridReading.status);
     let label,cls;
-    if(low>=205&&high>=238){label=lang==='ko'?'\ud770\uc0c9 \ud3ec\ud654 \u00b7 \uac70\ub9ac\u00b7\uac01\ub3c4 \uc870\uc808':'white clipping \u00b7 move back';cls='warn'}
+    if(gridActive){
+      const progress=gridReading.bytes>0?(gridReading.bytes+'/'+(gridReading.total||'?')+' B'):'';
+      label=(lang==='ko'?'그리드 ':'grid ')+(progress||(lang==='ko'?'잠금':'locked'));cls='ok';
+    }
+    else if(low>=205&&high>=238){label=lang==='ko'?'\ud770\uc0c9 \ud3ec\ud654 \u00b7 \uac70\ub9ac\u00b7\uac01\ub3c4 \uc870\uc808':'white clipping \u00b7 move back';cls='warn'}
     else if(high<75){label=lang==='ko'?'\uc2e0\ud638 \uc57d\ud568':'weak signal';cls='warn'}
     else if(high-low<18){label=lang==='ko'?'\ub2e8\uc0c9 \u00b7 \uc0c9 \uad6c\ubd84 \ub0ae\uc74c':'low colour split';cls='mid'}
     else{label=lang==='ko'?'\uad6c\ubd84 \uc591\ud638':'good separation';cls='ok'}
@@ -109,9 +118,12 @@ function paintLive(f,checkpoint,debug,now){
   }
   const bitText=symbols.map(s=>(s&3).toString(2).padStart(2,'0')).join('');
   $('liveBits').textContent=bitText?bitText.slice(-48):'\u00b7';
-  const title=lang==='ko'?'실시간 디코딩':'Live decode';
+  const title=(lang==='ko'?'실시간 디코딩':'Live decode')+(typeof gridReading!=='undefined'&&gridReading&&['reading','locked','warning'].includes(gridReading.status)?(lang==='ko'?' · 공간 그리드':' · spatial grid'):'');
   const state=receiveReading?.state;
-  const label=lang==='ko'
+  const gridOn=typeof gridReading!=='undefined'&&gridReading&&['reading','locked','message'].includes(gridReading.status);
+  const label=gridOn
+    ?(lang==='ko'?(gridReading.bytes>0?'읽는 중':'잠금'):(gridReading.bytes>0?'reading':'locked'))
+    :lang==='ko'
     ?({searching:'신호 대기',clocked:'주기 확인',aligning:'빛 감지',reading:'조립 중',checking:'검증 중',reacquiring:'재탐색',retry:'재시도',waiting:'대기'}[state]||'신호 대기')
     :({searching:'waiting',clocked:'clocked',aligning:'light seen',reading:'assembling',checking:'verifying',reacquiring:'reacquiring',retry:'retry',waiting:'idle'}[state]||'waiting');
   $('liveTitle').textContent=title+' \u00b7 '+label;
@@ -146,7 +158,7 @@ function paintTxLive(pass,sent,count,bytesDone,total,mono,bits){
 }
 function render(){
  document.body.dataset.mode=receive?'rx':'tx';
- const source=$('source').value,edit=!receive&&phase==='idle',screen=source==='screen',mono=source==='mono',dual=source==='dual',reply=phase==='received';
+ const source=$('source').value,edit=!receive&&phase==='idle',screen=source==='screen',mono=source==='mono',dual=source==='dual',grid=source==='grid',reply=phase==='received';
  document.documentElement.lang=lang;document.body.dataset.phase=phase;
  $('lang').textContent=lang==='ko'?'English':'한국어';
  $('tx').textContent=txt(0);$('rx').textContent=txt(1);$('tx').setAttribute('aria-pressed',!receive);$('rx').setAttribute('aria-pressed',receive);
@@ -161,11 +173,12 @@ function render(){
  $('source').options[1].text=lang==='ko'?'고대비 단색 (가장 안정 · 느림)':'High-contrast mono (most reliable · slow)';
  $('source').options[2].text=lang==='ko'?'두 영역 점멸 · 실험':'Dual-zone pulses · Beta';
  $('source').options[3].text=lang==='ko'?'손전등 (35ms 터보는 화면 점멸 전용 · 자동으로 130ms 보정)':'Flashlight (35ms Turbo is screen-only · auto-set to 130ms)';
+ $('source').options[4].text=lang==='ko'?'공간 그리드 v2 · 4×4 (빠름, 배경 움직임에 강함)':'Spatial grid v2 · 4×4 (fast, ignores background motion)';
  $('sendOptionsTitle').textContent=screen?(reply?(lang==='ko'?'확인 신호 전송 방법':'Receipt transmission method'):(lang==='ko'?'다른 전송 방법':'Other transmission methods')):
    (lang==='ko'?'전송 방법: ':'Method: ')+$('source').selectedOptions[0].text;
  $('sourceTip').textContent=lang==='ko'
-   ?(screen?'처음에는 기본값으로 보내세요. 인식이 안 되면 고대비 단색으로 바꿔 보세요.':mono?'흑백 명암만 써서 가장 잘 읽히지만 전송이 느려요.':dual?'화면 양쪽이 카메라에 보여야 해요. 실험 기능이에요.':'손전등은 화면보다 느려요. 35ms 터보는 화면 점멸 전용이라 자동으로 130ms 안정으로 바꿔요.')
-   :(screen?'Start with the default. Use monochrome if the colors wash out.':mono?'Works without color, but takes longer.':dual?'Both screen zones must be visible. Experimental.':'Flashlight is slower than the screen. 35ms Turbo is screen-only, so this is auto-set to 130ms Safe.');
+   ?(screen?'처음에는 기본값으로 보내세요. 인식이 안 되면 공간 그리드나 고대비 단색으로 바꿔 보세요.':mono?'흑백 명암만 써서 가장 잘 읽히지만 전송이 느려요.':dual?'화면 양쪽이 카메라에 보여야 해요. 실험 기능이에요.':grid?'세 모서리 표식과 기준 색 패치가 함께 떠요. 카메라에 기호 전체가 들어와야 하고, 배경 사람이 움직여도 그 안만 읽어요.':'손전등은 화면보다 느려요. 35ms 터보는 화면 점멸 전용이라 자동으로 130ms 안정으로 바꿔요.')
+   :(screen?'Start with the default. Switch to the spatial grid if colours wash out.':mono?'Works without color, but takes longer.':dual?'Both screen zones must be visible. Experimental.':grid?'Three corner finders plus a white/black/RGB calibration strip. Keep the whole symbol in view; motion outside it is ignored.':'Flashlight is slower than the screen. 35ms Turbo is screen-only, so this is auto-set to 130ms Safe.');
  $('test').hidden=!edit||source!=='torch';$('test').textContent=txt(6);
  $('go').textContent=txt(phase==='idle'?(receive?8:7):reply?12:['confirmed','sent'].includes(phase)?32:phase==='sending'?36:9);
  $('go').disabled=edit&&(!bytes().length||bytes().length>LIMIT);
@@ -173,11 +186,11 @@ function render(){
  if(phase==='paused')$('go').textContent=lang==='ko'?(resumeMemory.get(performance.now())?'이어받기':'다시 받기'):(resumeMemory.get(performance.now())?'Resume':'Receive again');
  $('restart').hidden=phase!=='paused'||!resumeMemory.get(performance.now());$('restart').textContent=lang==='ko'?'새로 받기':'Start over';
  const length=reply?0:bytes().length, estimate=length>LIMIT||(!reply&&!length)?null:
-   screen?screenDuration(length,'normal').milliseconds:mono?monoDuration(length):dual?dualDuration(length):null;
- $('duration').hidden=(!edit&&!reply)||(!mono&&!dual&&estimate===null);
+   screen?screenDuration(length,'normal').milliseconds:mono?monoDuration(length):dual?dualDuration(length):grid?gridDuration(length):null;
+ $('duration').hidden=(!edit&&!reply)||(!mono&&!dual&&!grid&&estimate===null);
  if(!$('duration').hidden){
    const time=estimate===null?'':lang==='ko'?'약 '+Math.ceil(estimate/1000)+'초 / '+(screen?'첫 회':'회'):'~'+Math.ceil(estimate/1000)+' s / '+(screen?'first pass':'pass');
-   const info=mono?(lang==='ko'?'색 구분 없이 전송':'No color required'):dual?(lang==='ko'?'카메라에 두 영역을 모두 비추세요':'Keep both zones in the camera view'):'';
+   const info=mono?(lang==='ko'?'색 구분 없이 전송':'No color required'):dual?(lang==='ko'?'카메라에 두 영역을 모두 비추세요':'Keep both zones in the camera view'):grid?(lang==='ko'?'4×4 · 프레임당 2 B':'4×4 · 2 B per frame'):'';
    $('duration').textContent=[reply?(lang==='ko'?'확인 신호 예상 시간':'Receipt signal estimate'):info,time].filter(Boolean).join(' · ');
  }
  $('ack').hidden=!(reply&&receipt||phase==='sending'&&completedPass||phase==='sent');$('ack').textContent=txt(reply?11:10);
@@ -201,10 +214,11 @@ function render(){
  $('diagnosticTitle').textContent=lang==='ko'?'수신 설정 · 진단':'Reception settings';
  $('trace').setAttribute('aria-label',lang==='ko'?'관측 밝기 변화':'Observed brightness');
  $('cameraRate').options[0].text=lang==='ko'?'자동 FPS':'Auto FPS';
- $('aim').textContent=lang==='ko'?'점멸하는 화면을 뷰파인더 중앙 사각형 안에 맞추고, 빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요.':'Align the flashing screen inside the center guide box. If the light looks tiny, tap it in the camera view.';
- $('visualLabel').textContent=receive?(lang==='ko'?'카메라 수신':'Camera in'):(screen?(lang==='ko'?'광학 송신':'Optical out'):(lang==='ko'?'손전등 송신':'Torch out'));
+ $('aim').textContent=lang==='ko'?'점멸하는 화면을 뷰파인더 중앙 사각형 안에 맞추고, 빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요. 공간 그리드는 세 모서리 표식이 모두 보여야 해요.':'Align the flashing screen inside the center guide box. If the light looks tiny, tap it in the camera view. The spatial grid needs all three corner markers visible.';
+ $('visualLabel').textContent=receive?(lang==='ko'?'카메라 수신':'Camera in'):(grid?(lang==='ko'?'공간 그리드 송신':'Spatial grid out'):screen?(lang==='ko'?'광학 송신':'Optical out'):(lang==='ko'?'손전등 송신':'Torch out'));
  $('lamp').hidden=!['sending','replying'].includes(phase)||source==='torch';
  $('lampBox').hidden=$('lamp').hidden;
+ $('lampGrid').hidden=$('lamp').hidden||!grid;
  $('txLive').hidden=!['sending','replying'].includes(phase);
  $('livePanel').hidden=!receive||!['listen','ackListen'].includes(phase);
  if($('lamp').hidden&&window.lumaFullscreen?.())window.lumaExitFullscreen?.();
@@ -252,6 +266,14 @@ function paintStage(){
      const ack=receiptText(reading,lang,performance.now()<ackWarningUntil);
      title=ack.title;hint=ack.hint;meta='';state='receipt';
    }else{showProgress=reading.total>0&&reading.verified>0;max=reading.total||1;value=reading.verified}
+   const gridLocked=(typeof gridReading!=='undefined')&&gridReading&&['reading','locked','message'].includes(gridReading.status);
+   const pulseReading=reading.state==='reading'||reading.state==='checking';
+   if(gridLocked&&!pulseReading&&(reading.state==='searching'||reading.state==='aligning'||(gridReading.bytes||0)>0)){
+     title=lang==='ko'?'공간 그리드 읽는 중':'Reading the spatial grid';
+     hint=lang==='ko'?'세 모서리 표식이 모두 보이게 유지하세요.':'Keep all three corner markers in view.';
+     state='reading';meta='';
+     if(gridReading.total>0){showProgress=true;max=gridReading.total;value=Math.min(gridReading.bytes||0,gridReading.total);meta=(lang==='ko'?'확인됨 ':'Verified ')+value+' / '+max+' B'}
+   }
    if(captureStalled){
      title=lang==='ko'?'새 카메라 프레임이 없어요.':'No fresh camera frames';
      hint=lang==='ko'?'계속되면 카메라를 다시 켜 주세요.':'Restart the camera if this continues.';
@@ -308,7 +330,7 @@ function clearResume(){resumeMemory.clear();clearTimeout(resumeTimer);resumeTime
 function remember(checkpoint){if(resumeMemory.save(checkpoint,performance.now())){clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(phase==='paused')render()},resumeMemory.ttl+10)}}
 function pauseReceive(outcome='stopped'){attemptLog?.finish(performance.now(),outcome);stop();phase='paused';status=null;render()}
 
-function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;cancelRateWait?.();cancelRateWait=null;cancelFocusWait?.();cancelFocusWait=null;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;$('copyNote').textContent=''}
+function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;cancelRateWait?.();cancelRateWait=null;cancelFocusWait?.();cancelFocusWait=null;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;gridReading=null;if($('lampGrid'))$('lampGrid').hidden=true;if($('gridLive'))$('gridLive').hidden=true;$('copyNote').textContent=''}
 function idle(){stop();phase='idle';status=null;render()}
 const ackInFlight=()=>activeKind==='ack'&&['opening','arming','ackListen'].includes(phase);
 function finishAck(next=20){
@@ -364,6 +386,10 @@ function scan(id,ackOnly){
  const view=new AnalysisView($('mark'),$('trace')),feedback=new ReceptionFeedback();
  const queue=new LatestFrame();
  const focus=new FocusedOpticalReader();
+ const gridReader=typeof GridTracker==='function'?new GridTracker():null;
+ const gridCoarse=document.createElement('canvas'),gridCoarseCtx=gridCoarse.getContext('2d',{willReadFrequently:true});
+ const gridFine=document.createElement('canvas'),gridFineCtx=gridFine.getContext('2d',{willReadFrequently:true});
+ let gridPaintedAt=0;
  let detailContext=null;
  let local=null,selection=null,begun=false,generation=0,lastFrameWall=performance.now(),restoreNext=!ackOnly;
  const makeHotspot=()=>typeof HotspotFinder==='function'?new HotspotFinder():null;
@@ -383,6 +409,7 @@ function scan(id,ackOnly){
    worker.onmessage=event=>{
      if(id!==serial||decoderWorker!==worker)return;
      const data=event.data;
+     try{
      if(data.type==='ready'){begin();return}
      if(data.type==='error'){useLocal();return}
      if(data.type==='frame'){
@@ -390,6 +417,7 @@ function scan(id,ackOnly){
        if(data.generation===generation)handle(data.result,data.debug,new Uint8Array(data.mask),data.processingMs,data.checkpoint,data.reading,dispatchWait);
        if(id===serial){const next=queue.complete(performance.now());if(next)dispatch(next);recordFrameDrops();}
      }
+     }catch(error){console.error('luma frame',error);useLocal()}
    };
  }catch{useLocal()}
  function recordFrameDrops(){
@@ -443,6 +471,50 @@ function scan(id,ackOnly){
    view.history=[];if(decoderWorker)decoderWorker.postMessage({type:'auto'});else local.clearSelection();
  };
  $('showMask').onclick=()=>{maskVisible=!maskVisible;$('showMask').setAttribute('aria-pressed',maskVisible)};
+ function gridPull(rect){
+   const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return null;
+   const x0=Math.max(0,Math.floor(rect.x*vw)),y0=Math.max(0,Math.floor(rect.y*vh));
+   const x1=Math.min(vw,Math.ceil((rect.x+rect.w)*vw)),y1=Math.min(vh,Math.ceil((rect.y+rect.h)*vh));
+   const w=Math.max(8,x1-x0),h=Math.max(8,y1-y0);
+   const scale=Math.min(3,Math.max(1,260/Math.max(w,h)));
+   const dw=Math.max(8,Math.round(w*scale)),dh=Math.max(8,Math.round(h*scale));
+   if(gridFine.width!==dw||gridFine.height!==dh){gridFine.width=dw;gridFine.height=dh}
+   gridFineCtx.drawImage(v,x0,y0,w,h,0,0,dw,dh);
+   return {pixels:gridFineCtx.getImageData(0,0,dw,dh).data,width:dw,height:dh,
+     rect:{x:x0/vw,y:y0/vh,w:(x1-x0)/vw,h:(y1-y0)/vh}};
+ }
+ function paintGridRow(){
+   const row=$('gridLive');if(!row)return;
+   const result=gridReading,show=receive&&['listen','ackListen'].includes(phase)&&result&&result.status!=='searching';
+   row.hidden=!show;if(!show)return;
+   const ko=lang==='ko',locked=['reading','locked','message'].includes(result.status);
+   $('gridState').textContent=locked?(ko?'GRID · 잠금':'GRID · locked'):'GRID';
+   $('gridState').className=locked?'on':'';
+   const total=result.total,bytes=Math.min(result.bytes||0,total||0);
+   $('gridMeta').textContent=locked?(total?'4×4 · 2 B/frame · '+bytes+'/'+total+' B':'4×4 · 2 B/frame'):(ko?'모서리 표식 찾는 중':'finding markers');
+ }
+ function gridTick(now){
+   if(!gridReader||!['listen','ackListen'].includes(phase)||!v.videoWidth||!v.videoHeight)return;
+   const vw=v.videoWidth,vh=v.videoHeight,scale=180/Math.max(vw,vh);
+   const cw=Math.max(48,Math.round(vw*scale)),ch=Math.max(48,Math.round(vh*scale));
+   if(gridCoarse.width!==cw||gridCoarse.height!==ch){gridCoarse.width=cw;gridCoarse.height=ch}
+   gridCoarseCtx.drawImage(v,0,0,cw,ch);
+   const image=gridCoarseCtx.getImageData(0,0,cw,ch);
+   const result=gridReader.step(image.data,cw,ch,now,gridPull);
+   gridReading=result;
+   if(result.status==='message'){
+     if(ackOnly){
+       const verdict=receiptStatus(result,packet?.tag);
+       if(verdict==='confirmed'){stop();phase='confirmed';status=21;render();return}
+       if(verdict==='different')ackWarningUntil=now+1400;
+     }else if(result.message!==''){
+       const text=result.message,stamp=result.receipt;
+       attemptLog?.mark('verified',now);attemptLog?.finish(now,'verified');clearResume();
+       stop();receivedRepairs=0;message=text;receipt=stamp;phase='received';status=17;render();$('received').focus();return;
+     }
+   }
+   if(now-gridPaintedAt>140){gridPaintedAt=now;paintGridRow();paintStage()}
+ }
  function handle(f,debug,mask,processingMs,checkpoint,reading,queueMs=0){
    if(id!==serial)return;
    const now=performance.now();meter.complete(now,processingMs);
@@ -455,7 +527,8 @@ function scan(id,ackOnly){
      debug={...debug,target:{x:s.x-s.radius,y:s.y-s.radius*.55,w:2*s.radius,h:1.1*s.radius,
        xCenter:s.x,yCenter:s.y,locked:s.locked,seen:true,rgb:s.rgb}};
    }
-   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide',hotspot:hotspotReading};
+   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide',hotspot:hotspotReading,
+     grid:(typeof gridReading!=='undefined')&&gridReading&&gridReading.lock&&['reading','locked','message'].includes(gridReading.status)?{t:gridReading.lock,locked:true}:null};
    if(hotspotReading&&(!frameView.target||!frameView.target.locked&&hotspotReading.level>=120)){
      const h=hotspotReading,r=h.radius||.06;
      frameView.target={x:h.x-r,y:h.y-r*.6,w:r*2,h:r*1.2,xCenter:h.x,yCenter:h.y,locked:!!h.locked,seen:true,rgb:h.rgb};
@@ -524,6 +597,8 @@ function scan(id,ackOnly){
      watchWorker(lastFrameWall);
      g.drawImage(v,0,0,WIDTH,HEIGHT);
      const pixels=g.getImageData(0,0,WIDTH,HEIGHT).data;
+     gridTick(media);
+     if(id!==serial)return;
      const light=glow.frame(pixels,media);
      const hot=hotspot?hotspot.frame(pixels,media):{};
      hotspotReading=hot.hint?{...hot.hint,rgb:hot.rgb,level:hot.level}:null;hotspotLevel=hot.level;
@@ -599,7 +674,7 @@ async function prepareContinuousFocus(track,id){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function start(kind){
  const moveAckFocus=kind==='ack'&&document.activeElement===$('ack');
- stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',display=source!=='torch',listening=kind==='receive'||kind==='ack';
+ stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',grid=source==='grid',display=source!=='torch',listening=kind==='receive'||kind==='ack';
  if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;$('liveAttemptNote').textContent='';$('liveAttemptText').hidden=true;$('liveAttemptText').value='';}
  if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false;txBitsTail=''}
  phase='opening';status=listening||!display?23:18;render();
@@ -640,6 +715,30 @@ async function start(kind){
      }));
    }
    if(kind==='test'){phase='test';status=27;render();await light(true);await sleep(1500);await light(false);if(id!==serial)return;stop();phase='idle';status=28;render();return}
+   if(grid){
+     const replying=kind==='reply',data=replying?new Uint8Array():packet.data,tag=replying?receipt:packet.tag;
+     const frames=gridFrames(gridStream(tag,data)),canvas=$('lampGrid');
+     await holdScreen(id);if(id!==serial)return;
+     phase=replying?'replying':'sending';status=replying?22:18;
+     txProgress={sent:0,count:frames.length,pass:1};render();
+     for(let pass=1;id===serial;pass++){
+       gridDrawSymbol(canvas,null);
+       txBitsTail='';setText('txBits','');setText('txCount',(lang==='ko'?'준비 · ':'ready · ')+frames.length+(lang==='ko'?'프레임':' frames'));
+       await sleep(GRID_DWELL*.9);
+       for(let index=0;index<frames.length&&id===serial;index++){
+         gridDrawSymbol(canvas,frames[index].cells,window.devicePixelRatio||1);
+         txProgress={sent:index+1,count:frames.length,pass};
+         paintTxLive(pass,index+1,frames.length,Math.min(data.length,index*2+2),data.length,false,frames[index].cells.map(cell=>(cell&3).toString(2).padStart(2,'0')).join(''));
+         paintStage();
+         await sleep(GRID_DWELL);
+       }
+       if(id!==serial)return;
+       gridDrawSymbol(canvas,null);
+       await sleep(200);
+       if(!replying&&pass===1&&!completedPass){completedPass=true;render()}
+     }
+     return;
+   }
    const replying=kind==='reply',data=replying?new Uint8Array():packet.data,tag=replying?receipt:packet.tag;
    const widths=dual?dualPackets(data,tag):screen?transmitScreenPackets(data,tag):[mono?monoCells(data,tag):pulses(data,tag)];
    const _sel=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn; const torchMode=source==='torch'; const timing=torchMode?screenTiming('torch'):screenTiming(_sel==='turbo'?'turbo':_sel==='fast'?'fast':_sel==='stable'?'stable':(document.getElementById('stableTiming')?.checked?'stable':'normal')); turboMode=torchMode?'standard':(_sel||'standard');
@@ -679,6 +778,7 @@ async function start(kind){
    }
  }catch(e){
    if(id!==serial)return;
+   if(typeof console!=='undefined')console.error('luma start',e);
    if(kind==='ack'){finishAck(e.name==='NotAllowedError'?24:25);return}
    if(kind==='receive')attemptLog?.finish(performance.now(),e.name==='NotAllowedError'?'permission denied':'camera unavailable');
    stop();phase=kind==='reply'?'received':'idle';status=e.message==='torch'?26:e.name==='NotAllowedError'?24:25;render()
@@ -693,7 +793,7 @@ $('cameraFacing').onchange=()=>{
  if(phase==='ackListen')return start('ack');
  render();
 };
-for(const source of ['screen','mono','dual','torch'])$('source').add(new Option('',source));
+for(const source of ['screen','mono','dual','torch','grid'])$('source').add(new Option('',source));
 $('restart').onclick=()=>{clearResume();start('receive')};
 $('fsStop').onclick=()=>{if(['sending','replying'].includes(phase))$('go').onclick()};
 $('exposure').onclick=async()=>{

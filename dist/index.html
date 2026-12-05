@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000"><title>Luma Link</title><meta name="app-version" content="layout-5">
+<meta name="theme-color" content="#000000"><title>Luma Link</title><meta name="app-version" content="grid-2">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=layout-5">
+<link rel="stylesheet" href="style.css?v=grid-2">
 </head>
 <body data-mode="tx" data-phase="idle">
 <header><strong class="brand"><span class="brand-text">Luma Link<small>Optical message transfer</small></span></strong><button id="lang" type="button"></button></header>
@@ -21,6 +21,7 @@
 
 <section id="livePanel" class="live card" hidden aria-live="off">
 <div class="live-top"><span id="liveTitle" class="live-title"></span><span id="liveSignal" class="live-signal"><i id="liveSwatch"></i><b id="liveLevel">\u2014</b></span></div>
+<div class="grid-live" id="gridLive" hidden><b id="gridState">GRID</b><span id="gridMeta"></span></div>
 <div class="live-row"><span id="liveRgb" class="live-rgb">R \u2014 · G \u2014 · B \u2014 · L \u2014</span><span id="liveBadge" class="live-badge">\u2014</span></div>
 <div class="live-stages" id="liveStages"><span data-stage="sync">SYNC</span><span data-stage="header">HEADER</span><span data-stage="data">DATA</span><span data-stage="fec">FEC·CRC</span></div>
 <div class="live-bits"><span id="liveBits">·</span></div>
@@ -101,7 +102,7 @@
 </div>
 
 <div id="lampBox" class="lamp-box" hidden>
-<div id="lamp" aria-hidden="true" hidden><i></i><i></i></div>
+<div id="lamp" aria-hidden="true" hidden><i></i><i></i><canvas id="lampGrid" hidden></canvas></div>
 <div class="lamp-hud" aria-hidden="true"><span id="fsMeta"></span></div>
 <div class="fs-controls"><button id="fsExit" type="button">나오기</button><button id="fsStop" type="button">전송 중지</button></div>
 </div>
@@ -113,7 +114,7 @@
 
 <footer class="dock"><div class="dock-inner"><button id="restart" type="button" hidden></button><button id="go" type="button" class="primary"></button><button id="ack" type="button" hidden></button></div></footer>
 
-<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=layout-3"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=layout-3"></script><script src="calibration.js?v=turbo-1"></script><script src="glow.js?v=layout-3"></script><script src="capture.js?v=layout-4"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="app.js?v=layout-5"></script>
+<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=layout-3"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=layout-3"></script><script src="calibration.js?v=turbo-1"></script><script src="glow.js?v=layout-3"></script><script src="capture.js?v=layout-4"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="grid.js?v=grid-2"></script><script src="app.js?v=grid-2"></script>
 <script>
 (function(){
 'use strict';

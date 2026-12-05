@@ -222,6 +222,7 @@ summary{cursor:pointer;padding:8px 0;font-size:12px;color:var(--muted);display:f
 }
 #lamp.on{box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 #lamp>i{display:none}
+#lampGrid{display:block;width:100%;height:100%;border-radius:16px;background:#050506}
 #lamp[data-zone]{display:flex;gap:4%;background:#8a8a8a;overflow:hidden}
 #lamp[data-zone]>i{display:block;flex:1;background:#b8b8b8}
 #lamp[data-zone=left]>i:first-child,#lamp[data-zone=right]>i:last-child{background:#f5f5f5}
@@ -278,6 +279,10 @@ body.is-fullscreen{overflow:hidden}
 .live-foot{display:block;margin-top:2px;font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-meta{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
 .live-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:11px}
+.grid-live{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.grid-live b{font-weight:600;padding:2px 6px;border-radius:5px;border:1px solid var(--edge);color:var(--faint);letter-spacing:.04em}
+.grid-live b.on{background:#5ef08a;border-color:#5ef08a;color:#0b0b0c}
+.grid-live span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-rgb{color:#cfd3d8;white-space:nowrap;overflow:hidden}
 .live-badge{padding:2px 7px;border-radius:5px;border:1px solid var(--edge);color:var(--muted);white-space:nowrap}
 .live-badge.ok{background:#5ef08a;border-color:#5ef08a;color:#0b0b0c;font-weight:700}

@@ -317,8 +317,25 @@ class AnalysisView {
         while(this.history.length>1 && now-this.history[0].time>4000)this.history.shift();
       }
     }
-    const hot=debug.hotspot;
-    if(hot){
+    if (debug.grid && debug.grid.t) {
+      const t=debug.grid.t, at=(mx,my)=>point(t.ox+t.ux*(mx-3.5)+t.vx*(my-3.5),t.oy+t.uy*(mx-3.5)+t.vy*(my-3.5));
+      const quad=[at(0,0),at(18,0),at(18,18),at(0,18)];
+      ctx.setLineDash([]);
+      const outline=()=>{ctx.beginPath();ctx.moveTo(quad[0][0],quad[0][1]);
+        for(let corner=1;corner<4;corner++)ctx.lineTo(quad[corner][0],quad[corner][1]);
+        ctx.closePath();ctx.stroke()};
+      ctx.lineWidth=4;ctx.strokeStyle='#000000aa';outline();
+      ctx.lineWidth=2;ctx.strokeStyle=debug.grid.locked?'#5ef08a':'#ffcf6b';outline();
+      ctx.lineWidth=1;ctx.strokeStyle='#00000055';ctx.beginPath();
+      for(let line=0;line<=4;line++){
+        const [ax,ay]=at(7+line,7),[bx,by]=at(7+line,11);
+        ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
+        const [cx2,cy2]=at(7,7+line),[dx2,dy2]=at(11,7+line);
+        ctx.moveTo(cx2,cy2);ctx.lineTo(dx2,dy2);
+      }
+      ctx.stroke();
+    }
+    const hot=debug.hotspot;    if(hot){
       const [hx,hy]=point(hot.x,hot.y);
       const rad=Math.max(9,(hot.radius||.06)*box.w);
       ctx.setLineDash([]);ctx.lineWidth=1.75;ctx.strokeStyle=hot.locked?'#5ef08a':'#ffcf6b';
