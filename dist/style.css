@@ -1,249 +1,217 @@
-/* Luma Link — dark optical transfer UI.
-   1. One screen, no page scroll: portrait stacks (status → light/camera → input),
-      landscape splits into a control column and a large light/camera stage. */
+/* Luma Link — optical transfer UI (grid v3).
+   One screen, no page scroll: portrait stacks status → stage → live/editor,
+   landscape splits into a control column and one large optical stage.
+   No emoji anywhere; every icon is an inline SVG or drawn on canvas. */
 :root{
   color-scheme:dark;
-  --bg:#000000;--sub:#0b0b0c;--card:#141416;--edge:#26262a;--edge-2:#34343a;
-  --text:#f2f2f3;--muted:#9a9aa1;--faint:#6d6d75;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --mono:ui-monospace,Menlo,Consolas,monospace;
-  --radius:12px;
+  --bg:#07070a;--bg-2:#0b0b0f;--card:#111116;--card-2:#15151b;--edge:#232329;--edge-2:#33333c;
+  --text:#f4f4f6;--muted:#9a9aa4;--faint:#6c6c78;
+  --signal:#5ef08a;--signal-dim:#1c3a29;--warn:#ffcf6b;--hot:#ff8f6b;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r-lg:20px;--r-md:14px;--r-sm:10px;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
 html{background:var(--bg)}
 body{
-  margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);
-  font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;
+  margin:0;height:100dvh;overflow:hidden;color:var(--text);
+  background:radial-gradient(120% 70% at 50% -10%,#15151c 0%,var(--bg) 62%);
+  font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;letter-spacing:-.012em;
   display:grid;grid-template-rows:auto minmax(0,1fr) auto;
   padding-top:env(safe-area-inset-top);
 }
 [hidden]{display:none!important}
 h1,p{margin:0}
-
-/* ---------- header ---------- */
-header{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:10px 16px 8px;
-}
-.brand{font-size:16px;font-weight:650;letter-spacing:-.02em}
-.brand-text{display:flex;flex-direction:column;line-height:1.15}
-.brand-text small{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
-#lang{font-size:12px;padding:6px 10px;min-height:32px;color:var(--muted)}
-
-/* ---------- controls ---------- */
 button,select,textarea{font:inherit;color:inherit}
 button,select{
-  min-height:38px;background:transparent;border:1px solid var(--edge);border-radius:9px;
-  padding:8px 12px;cursor:pointer;color:var(--text);
+  min-height:40px;background:var(--card-2);border:1px solid var(--edge);border-radius:12px;
+  padding:9px 13px;cursor:pointer;color:var(--text);transition:background .16s,border-color .16s,transform .12s;
 }
-button:hover:not(:disabled){border-color:var(--edge-2);background:#17171a}
-button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){border-color:var(--edge-2);background:#1b1b22}
+button:active:not(:disabled){transform:scale(.985)}
+button:disabled{opacity:.38;cursor:default}
 button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,#viewer:focus-visible{
   outline:2px solid #fff;outline-offset:2px;
 }
-select{
-  appearance:none;max-width:100%;padding-right:28px;background:var(--sub)
-    url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239a9aa1' stroke-width='1.2'/%3E%3C/svg%3E")
-    no-repeat right 10px center;
-}
+select{background-color:var(--card-2);appearance:none;padding-right:30px;max-width:100%;
+  background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239a9aa4' stroke-width='1.3'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;}
 
-/* ---------- layout ---------- */
-main.layout{
-  min-height:0;min-width:0;display:grid;gap:12px;padding:0 16px 10px;
-  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
-}
+/* ---------- header ---------- */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 6px}
+.brand{font-size:16px;font-weight:680;letter-spacing:-.025em}
+.brand-text{display:flex;flex-direction:column;line-height:1.2}
+.brand-text small{font-size:11px;font-weight:450;color:var(--faint);letter-spacing:.01em;margin-top:2px}
+#version{color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.04em}
+.head-tools{display:flex;gap:8px}
+#lang{font-size:12px;min-height:34px;padding:6px 12px;color:var(--muted);border-radius:999px}
+
+/* ---------- shell ---------- */
+main.layout{min-height:0;min-width:0;display:grid;gap:12px;padding:0 16px 10px;grid-template-columns:minmax(0,1fr)}
 .col-control{min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
 .col-visual{
   position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;
-  background:#050506;border:1px solid var(--edge);border-radius:var(--radius);padding:10px;
+  background:linear-gradient(180deg,#0e0e13,#08080c);border:1px solid var(--edge);
+  border-radius:var(--r-lg);padding:10px;
 }
 
-/* narrow / portrait: status → light stage → input. The page never squeezes
-   its cards into the viewport: the centre column scrolls and every card keeps
-   its natural height, so nothing can overlap on a short phone screen. */
-@media (max-width:819px){
-  main.layout{display:flex;flex-direction:column;gap:8px;padding:0 16px 8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  main.layout::-webkit-scrollbar{width:0}
-  main.layout>*{flex:0 0 auto}
-  /* .col-control is display:contents, so its children are the real flex
-     items. Without this they kept flex-shrink:1 and collapsed until their
-     contents painted over the next card. */
-  .col-control>*{flex:0 0 auto}
-  .col-visual{padding:6px;gap:5px}
-  .col-control{display:contents}
-  .col-control>nav{order:1}
-  .col-control>.stage{order:2}
-  .col-visual{order:3;flex:0 0 auto;min-height:0;margin:0 16px;overflow:visible}
-  #livePanel{order:4;flex:0 0 auto}
-  #editor{order:5}
-  #sendSettings{order:6}
-  #result{order:7}
-  #attemptTools{order:8}
-  main.layout>#editor,main.layout>#sendSettings,main.layout>#result,main.layout>#attemptTools,
-  .col-control>#editor,.col-control>#sendSettings,.col-control>#result,.col-control>#attemptTools{
-    margin-inline:16px;
-  }
-  .col-control>#livePanel{margin-inline:16px}
-  .col-control>nav{margin:0 16px}
-}
-
-/* ---------- tab ---------- */
-nav{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--sub)}
-nav button{border:0;border-radius:0;min-height:42px;font-weight:600;color:var(--muted)}
-nav button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--edge-2)}
+/* ---------- mode tabs ---------- */
+nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--edge);border-radius:14px;background:var(--card)}
+nav button{border:0;border-radius:10px;min-height:40px;font-weight:620;color:var(--muted);background:transparent}
+nav button:hover:not(:disabled){background:#191920}
+nav button[aria-pressed="true"]{background:#22222b;color:var(--text);box-shadow:inset 0 1px 0 #ffffff14}
 
 /* ---------- status ---------- */
-.stage{display:flex;flex-direction:column;gap:8px;min-height:0}
-.status-banner{
-  display:flex;align-items:center;gap:10px;background:var(--sub);
-  border:1px solid var(--edge);border-radius:10px;padding:12px;
-}
-.status-orb{flex:none;width:9px;height:9px;border-radius:50%;background:var(--faint)}
-.status-orb.is-live{background:#5ef08a;box-shadow:0 0 0 3px rgba(94,240,138,.15)}
-.status-orb.is-done{background:#fff}
-.status-banner h1{flex:1;min-width:0;font-size:17px;line-height:1.3;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
-.status-badge{
-  flex:none;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);
-  border:1px solid var(--edge);padding:3px 7px;border-radius:5px;
-}
-.status-badge.is-live{color:#0b0b0c;background:#5ef08a;border-color:#5ef08a;font-weight:700}
-.status-badge.is-done{color:#0b0b0c;background:#fff;border-color:#fff;font-weight:700}
-#hint{color:var(--muted);font-size:13px;padding:0 2px}
-#transferMeta{font-family:var(--mono);font-size:12px;color:var(--text);padding:0 2px;font-variant-numeric:tabular-nums}
-progress{appearance:none;width:100%;height:4px;background:var(--edge);border:0;border-radius:2px;color:#fff;overflow:hidden}
-progress::-webkit-progress-bar{background:var(--edge)}
-progress::-webkit-progress-value{background:#fff;border-radius:2px}
+.stage{display:flex;flex-direction:column;gap:7px;min-height:0}
+.status-banner{display:flex;align-items:center;gap:11px;background:linear-gradient(180deg,var(--card-2),var(--card));
+  border:1px solid var(--edge);border-radius:var(--r-md);padding:12px 14px}
+.status-orb{flex:none;width:9px;height:9px;border-radius:50%;background:var(--faint);transition:background .2s,box-shadow .2s}
+.status-orb.is-live{background:var(--signal);box-shadow:0 0 0 4px #5ef08a22;animation:orb 1.6s ease-in-out infinite}
+.status-orb.is-done{background:#fff;box-shadow:0 0 0 4px #ffffff1c}
+@keyframes orb{0%,100%{opacity:1}50%{opacity:.45}}
+.status-banner h1{flex:1;min-width:0;font-size:17px;line-height:1.3;font-weight:660;letter-spacing:-.022em;overflow-wrap:anywhere}
+.status-badge{flex:none;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--faint);
+  border:1px solid var(--edge);padding:3px 7px;border-radius:6px}
+.status-badge.is-live{color:#04150b;background:var(--signal);border-color:var(--signal);font-weight:750}
+.status-badge.is-done{color:#08080c;background:#fff;border-color:#fff;font-weight:750}
+#hint{color:var(--muted);font-size:12.5px;padding:0 3px;line-height:1.4}
+#transferMeta{font-family:var(--mono);font-size:11.5px;color:var(--text);padding:0 3px;font-variant-numeric:tabular-nums}
+progress{appearance:none;width:100%;height:3px;background:#1b1b22;border:0;border-radius:2px;color:#fff;overflow:hidden}
+progress::-webkit-progress-bar{background:#1b1b22}
+progress::-webkit-progress-value{background:#fff;border-radius:2px;transition:width .18s ease}
 progress::-moz-progress-bar{background:#fff}
 
 /* ---------- cards ---------- */
-.card{background:var(--card);border:1px solid var(--edge);border-radius:var(--radius);padding:12px}
-#editor label,.mode-label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
-#msg{
-  width:100%;background:var(--sub);border:1px solid var(--edge);border-radius:9px;padding:10px;
-  min-height:54px;resize:none;color:var(--text);font-size:16px;line-height:1.35;
-}
+.card{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--edge);border-radius:var(--r-md);padding:13px}
+#editor label,.mode-label{display:block;font-size:11px;color:var(--faint);margin-bottom:7px;letter-spacing:.02em}
+#msg{width:100%;background:#0a0a0e;border:1px solid var(--edge);border-radius:11px;padding:11px 12px;
+  min-height:56px;resize:none;color:var(--text);font-size:16px;line-height:1.35}
 #msg::placeholder{color:var(--faint)}
-#msg:focus{border-color:#6b6b74;outline:none}
-.editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+#msg:focus{border-color:#4a4a58;outline:none}
+.editor-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
 .chips{display:flex;gap:6px}
-.chip{padding:4px 10px;font-family:var(--mono);font-size:11px;min-height:30px}
-#count{font-family:var(--mono);font-size:11px;color:var(--muted)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--edge);border-radius:9px;overflow:hidden;margin-bottom:8px;background:var(--sub)}
-.seg-btn{border:0;border-radius:0;border-right:1px solid var(--edge);padding:9px 6px;font-size:12px;color:var(--muted);background:transparent}
-.seg-btn:last-child{border-right:0}
-.seg-btn.active{background:#fff;color:#000;font-weight:700}
-.mode-hint{color:var(--muted);font-size:12px}
-#turboEstimate,#rxSpeed,#duration{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:5px}
-details{border-top:1px solid var(--edge);margin-top:9px;padding-top:2px}
-summary{cursor:pointer;padding:8px 0;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
-.send-options-body{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-bottom:2px}
-.send-options-body select{flex:1;min-width:180px}
+.chip{padding:5px 12px;font-family:var(--mono);font-size:11px;min-height:30px;border-radius:999px;background:#17171d}
+#count{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.send-settings .mode-toggle{display:flex;flex-direction:column;gap:6px}
+.send-settings select{width:100%}
+.mode-hint{color:var(--faint);font-size:11.5px}
+#turboEstimate,#rxSpeed,#duration{font-family:var(--mono);font-size:11px;color:var(--muted)}
+#sendOptions{margin:0;border:0;padding:0}
+details summary{cursor:pointer;list-style:none;padding:6px 0}
+details summary::-webkit-details-marker{display:none}
+#sendOptionsTitle{font-size:11.5px;color:var(--faint)}
+.send-options-body{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px}
 #sourceTip{flex-basis:100%;color:var(--faint);font-size:11px}
 #result p{overflow-wrap:anywhere}
-.result-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--muted);font-size:12px}
-#received{font-size:20px;margin:6px 0;overflow-wrap:anywhere;font-weight:600}
+/* The completed message takes the optical stage: the camera's job is done, so
+   the panel replaces it instead of leaving an empty black box. */
+.result-card{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:1 1 auto;min-height:0;
+  padding:26px 22px;border:1px solid #2b2b34;border-radius:16px;text-align:left;
+  background:radial-gradient(120% 90% at 50% 0%,#1b1d24 0%,#101014 70%);overflow-y:auto}
+.result-mark svg{width:52px;height:52px;display:block}
+.result-mark circle{fill:none;stroke:#5ef08a;stroke-opacity:.35;stroke-width:2}
+.result-mark path{fill:none;stroke:#5ef08a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:26;stroke-dashoffset:0;animation:draw-check .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes draw-check{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
+.result-tools{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+.result-tools button{min-height:34px;font-size:12px;border-radius:999px;padding:6px 14px}
+#received{font-size:23px;margin:2px 0;overflow-wrap:anywhere;font-weight:660;line-height:1.32;letter-spacing:-.02em}
 #recovered,#copyNote,#attemptNote,#liveAttemptNote{font-size:12px;color:var(--muted)}
-#attemptText,#liveAttemptText{width:100%;min-height:64px;background:var(--sub);border:1px solid var(--edge);border-radius:8px;color:var(--muted);font-family:var(--mono);font-size:11px}
+#attemptText,#liveAttemptText{width:100%;min-height:64px;background:#0a0a0e;border:1px solid var(--edge);border-radius:9px;color:var(--muted);font-family:var(--mono);font-size:11px}
 #attemptTools button{width:100%}
 
-/* ---------- camera stage ---------- */
-#viewer{
-  position:relative;flex:1 1 0;min-height:0;background:#000;border:1px solid var(--edge);
-  border-radius:10px;overflow:hidden;display:block;touch-action:manipulation;
-}
-/* The video is contained, never cropped: a portrait phone camera (3:4) used to
-   be squeezed into a flat box and only its top half survived. The viewer's
-   aspect ratio is set from the real videoWidth/videoHeight when metadata
-   arrives (see fitViewerOverlay in app.js), so the frame fills the box; any
-   leftover space is a letterbox, never a crop. */
+/* ---------- optical stage ---------- */
+.visual-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:0 3px}
+#visualLabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.visual-tools{display:flex;align-items:center;gap:8px}
+#fsBtn{min-height:32px;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px}
+#fsBtn::before{content:"";width:9px;height:9px;border:1.6px solid currentColor;border-radius:2.5px}
+.quality-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--muted);
+  border:1px solid var(--edge);border-radius:999px;padding:4px 9px}
+.quality-chip i{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.quality-chip.good i{background:var(--signal);box-shadow:0 0 0 3px #5ef08a1f}
+.quality-chip.mid i{background:var(--warn)}
+.quality-chip.bad i{background:var(--hot)}
+
+#viewer{position:relative;flex:1 1 0;min-height:0;background:#000;border:1px solid var(--edge);
+  border-radius:16px;overflow:hidden;display:block;touch-action:manipulation}
 #viewer video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
-#viewer #mark{position:absolute;inset:0;width:100%;height:100%}
+#viewer #mark,#viewer #reticle{position:absolute;inset:0;width:100%;height:100%}
+#viewer #reticle{pointer-events:none}
 .scan-overlay{position:absolute;inset:0;pointer-events:none}
-.scan-frame{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  height:70%;aspect-ratio:4/3;width:auto;max-width:86%;
-  border:1px dashed rgba(255,255,255,.42);border-radius:12px;
-}
-.scan-corners{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  height:76%;aspect-ratio:4/3;width:auto;max-width:92%;
-}
-.scan-corners .c{position:absolute;width:24px;height:24px;border-color:#fff;border-style:solid;border-width:0;opacity:.75}
-.scan-corners .tl{left:0;top:0;border-top-width:2px;border-left-width:2px}
-.scan-corners .tr{right:0;top:0;border-top-width:2px;border-right-width:2px}
-.scan-corners .bl{left:0;bottom:0;border-bottom-width:2px;border-left-width:2px}
-.scan-corners .br{right:0;bottom:0;border-bottom-width:2px;border-right-width:2px}
-.scan-cross{position:absolute;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%)}
-.scan-cross i{position:absolute;background:#fff;opacity:.5}
-.scan-cross i:first-child{left:50%;top:0;width:1px;height:100%}
-.scan-cross i:last-child{top:50%;left:0;height:1px;width:100%}
-.scan-line{position:absolute;left:12%;right:12%;top:50%;height:1px;background:#fff;opacity:.2}
+/* The guide frame is also the reticle's resting shape: the browser draws the
+   brackets on the canvas, this only marks where they settle when nothing is
+   detected. */
+.scan-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  height:66%;aspect-ratio:1/1;width:auto;max-width:84%;border:1px dashed #ffffff2e;border-radius:18px}
+/* The camera choice is a setup step: it belongs on the ready screen, not on
+   top of the viewfinder while the user is scanning. */
+body[data-phase="listen"] #cameraPick,body[data-phase="ackListen"] #cameraPick,
+body[data-phase="opening"] #cameraPick,body[data-phase="arming"] #cameraPick{display:none}
 #vision{display:flex;flex-direction:column;gap:6px;min-height:0}
-.camera-tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#signal,#fps,#retryCount,#observed{font-family:var(--mono);font-size:11px;color:var(--muted)}
-#aim{color:var(--muted);font-size:12px}
-.camera-tools button{min-height:32px;font-size:12px;padding:5px 10px}
-.stable-mode{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--edge);border-radius:9px;padding:7px 10px;background:var(--sub);font-size:12px;color:var(--muted)}
+.ring-row{display:flex;align-items:center;gap:12px}
+#packetRing{width:52px;height:52px;flex:none;transform:rotate(-90deg)}
+#packetRing circle{fill:none;stroke-width:3.2}
+#packetRing .ring-track{stroke:#1d1d24}
+#packetRing .ring-ticks{stroke:#3a3a46;stroke-width:5;stroke-dasharray:1.4 4.6}
+#packetRing .ring-fill{stroke:var(--signal);stroke-linecap:round;stroke-dasharray:0 999;transition:stroke-dasharray .3s ease}
+#packetRing.done .ring-fill{stroke:#fff}
+.ring-copy{display:flex;flex-direction:column;line-height:1.15;flex:none;min-width:44px}
+.ring-copy b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.ring-copy span{font-size:10px;color:var(--faint)}
+.ring-row p{min-width:0;flex:1;margin:0}
+#signal,#fps,#retryCount,#observed{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+#aim{color:var(--faint);font-size:11px;line-height:1.35}
+#diagnostics{border-top:1px solid var(--edge);margin:2px 0 0;padding:0}
+#diagnostics summary{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--faint);padding:6px 0}
+.diagnostic-body{padding-bottom:2px;display:flex;flex-direction:column;gap:6px}
+.diagnostic-body p{margin:0}
+.observed{display:flex;align-items:center;gap:8px}
+#swatch{width:12px;height:12px;border:1px solid var(--edge-2);border-radius:3px;display:inline-block}
+#trace{width:100%;height:34px;border:1px solid var(--edge);background:#050508;border-radius:8px}
+.vision-controls{display:flex;gap:6px;flex-wrap:wrap}
+.vision-controls button{min-height:30px;font-size:11px;padding:5px 10px;border-radius:9px}
+#exposureNote{font-size:11px;color:var(--muted);min-height:14px}
+.stable-mode{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--edge);
+  border-radius:10px;padding:7px 10px;background:#0c0c11;font-size:11.5px;color:var(--muted)}
 .switch{position:relative;display:inline-flex}
 .switch input{position:absolute;opacity:0}
-.switch .track{display:inline-flex;width:34px;height:19px;border:1px solid var(--edge-2);border-radius:999px;background:var(--bg);align-items:center;padding:2px}
+.switch .track{display:inline-flex;width:34px;height:19px;border:1px solid var(--edge-2);border-radius:999px;background:#05050a;align-items:center;padding:2px}
 .switch .thumb{width:13px;height:13px;border-radius:50%;background:var(--muted);transition:transform .15s}
 .switch input:checked+.track .thumb{transform:translateX(15px);background:#fff}
-#diagnostics{border-top:1px solid var(--edge);margin:0;padding:0}
-#diagnostics summary{padding:6px 0}
-.diagnostic-body{padding-bottom:2px}
-.diagnostic-body p{margin:4px 0}
-.observed{display:flex;align-items:center;gap:8px;margin:6px 0}
-#swatch{width:12px;height:12px;border:1px solid var(--edge-2);display:inline-block}
-#trace{width:100%;height:36px;border:1px solid var(--edge);background:#000;border-radius:6px}
-.vision-controls button{min-height:30px;font-size:11px}
 .camera-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .camera-option{display:flex;flex-direction:column;gap:4px;min-width:0}
-.camera-option label{font-size:11px;color:var(--muted)}
-.camera-pick small{grid-column:1/-1;color:var(--faint);font-size:11px}
+.camera-option label{font-size:10.5px;color:var(--faint)}
+.camera-pick small{grid-column:1/-1;color:var(--faint);font-size:10.5px}
 
-/* ---------- optical emitter ---------- */
-#fsBtn{
-  min-height:32px;font-size:12px;font-weight:600;padding:6px 11px;
-  background:#151518;border-color:var(--edge-2);
-  display:inline-flex;align-items:center;gap:6px;
-}
-#fsBtn::before{content:"";width:10px;height:10px;border:1.5px solid currentColor;border-radius:2px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
-.visual-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:0 2px}
-#visualLabel{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
-.lamp-box{
-  position:relative;flex:1 1 0;min-height:0;display:grid;place-items:center;
-  background:#050506;border-radius:10px;overflow:hidden;
-}
-#lamp{
-  display:block;background:#080808;border-radius:16px;transition:none;animation:none;
-  box-shadow:0 0 0 1px #1e1e22;
-}
-#lamp.on{box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+/* ---------- emitter ---------- */
+.lamp-box{position:relative;flex:1 1 0;min-height:0;display:grid;place-items:center;background:#050507;border-radius:16px;overflow:hidden}
+#lamp{display:block;background:#080808;border-radius:18px;box-shadow:0 0 0 1px #1e1e24}
+#lamp.on{box-shadow:0 0 0 1px #ffffff2e}
 #lamp>i{display:none}
-#lampGrid{display:block;width:100%;height:100%;border-radius:16px;background:#050506}
+#lampGrid{display:block;width:100%;height:100%;border-radius:18px;background:#050507}
 #lamp[data-zone]{display:flex;gap:4%;background:#8a8a8a;overflow:hidden}
 #lamp[data-zone]>i{display:block;flex:1;background:#b8b8b8}
 #lamp[data-zone=left]>i:first-child,#lamp[data-zone=right]>i:last-child{background:#f5f5f5}
 #lamp[data-zone=left]>i:last-child,#lamp[data-zone=right]>i:first-child{background:#151515}
-
-/* fullscreen chrome lives inside the stage; only progress + exit/stop remain */
-.lamp-hud{
-  position:absolute;left:16px;bottom:14px;z-index:3;font-family:var(--mono);font-size:13px;
-  color:#cfcfd4;background:rgba(0,0,0,.42);padding:4px 8px;border-radius:6px;opacity:0;pointer-events:none;
-}
+.lamp-hud{position:absolute;left:16px;bottom:14px;z-index:3;font-family:var(--mono);font-size:12px;color:#cfcfd6;
+  background:#00000073;padding:4px 9px;border-radius:8px;opacity:0;pointer-events:none}
 .fs-controls{position:absolute;right:14px;bottom:12px;z-index:4;display:none;gap:8px}
-.fs-controls button{min-height:40px;font-size:12px;font-weight:600;background:rgba(20,20,22,.86);border-color:var(--edge-2)}
+.fs-controls button{min-height:40px;font-size:12px;font-weight:600;background:#141419db;border-color:var(--edge-2);border-radius:999px}
 #fsStop{background:#fff;color:#000;border-color:#fff}
-
-/* true fullscreen and the in-page fallback share one geometry */
 .col-visual:fullscreen,.col-visual.is-fs{
-  position:fixed;inset:0;width:100%;height:100%;z-index:9999;margin:0;padding:0;
-  border:0;border-radius:0;background:#000;display:grid;grid-template-rows:minmax(0,1fr);
-}
+  position:fixed;inset:0;width:100%;height:100%;z-index:9999;margin:0;padding:0;border:0;border-radius:0;
+  background:#000;display:grid;grid-template-rows:minmax(0,1fr)}
+body[data-phase="received"] .visual-bar,body[data-phase="confirmed"] .visual-bar,
+body[data-phase="received"] #viewer,body[data-phase="confirmed"] #viewer,
+body[data-phase="received"] #vision,body[data-phase="confirmed"] #vision,
+body[data-phase="received"] #cameraPick,body[data-phase="confirmed"] #cameraPick,
+body[data-phase="received"] #lampBox,body[data-phase="confirmed"] #lampBox,
+body[data-phase="received"] #txLive,body[data-phase="confirmed"] #txLive{display:none}
 .col-visual:fullscreen #fsBtn,.col-visual.is-fs #fsBtn{display:none}
 .col-visual:fullscreen .visual-bar,.col-visual.is-fs .visual-bar{display:none}
+.col-visual:fullscreen .quality-chip,.col-visual.is-fs .quality-chip{display:none}
 .col-visual:fullscreen .lamp-box,.col-visual.is-fs .lamp-box{border-radius:0;background:#000}
 .col-visual:fullscreen .lamp-hud,.col-visual.is-fs .lamp-hud{opacity:1}
 .col-visual:fullscreen .fs-controls,.col-visual.is-fs .fs-controls{display:flex}
@@ -252,162 +220,133 @@ summary{cursor:pointer;padding:8px 0;font-size:12px;color:var(--muted);display:f
 .col-visual:fullscreen .camera-pick,.col-visual.is-fs .camera-pick{display:none}
 body.is-fullscreen{overflow:hidden}
 
-/* ---------- live decode / live send ---------- */
-.live{padding:9px 11px;display:flex;flex-direction:column;gap:7px;background:var(--card);border:1px solid var(--edge)}
-.live-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
-.live-title{font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.live-signal{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px}
-.live-signal i{width:10px;height:10px;border-radius:2px;border:1px solid var(--edge-2);display:inline-block}
+/* ---------- live decode ---------- */
+.live{padding:11px 13px;display:flex;flex-direction:column;gap:8px}
+.live-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+.live-title{font-family:var(--mono);letter-spacing:.05em;text-transform:uppercase;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-tools{display:flex;align-items:center;gap:10px;flex:none}
+.live-signal{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px}
+.live-signal i{width:10px;height:10px;border-radius:3px;border:1px solid var(--edge-2);display:inline-block}
 .live-signal b{font-weight:600;color:var(--text)}
 .live-signal.weak b{color:#ffb59f}
-.live-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.live-stages span{
-  font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-align:center;padding:3px 0;
-  border-radius:4px;border:1px solid var(--edge);color:var(--faint);background:#0f0f11;
-}
-.live-stages span.done{color:#0b0b0c;background:#82828b;border-color:#82828b}
-.live-stages span.on{color:#0b0b0c;background:#5ef08a;border-color:#5ef08a;font-weight:700}
-.live-bits{
-  font-family:var(--mono);font-size:11px;color:#7ef0a8;letter-spacing:.08em;
-  white-space:nowrap;overflow:hidden;min-height:14px;
-}
-/* The assembled characters own one line; bytes/rest live on a fixed row of
-   their own so a long run can never push the counters into ragged wrapping. */
+/* four-bar signal strength, the same reading as the reticle glow */
+.bars{display:inline-flex;align-items:flex-end;gap:2.5px;height:14px}
+.bars i{width:3px;border-radius:2px;background:#2a2a34;transition:background .2s,height .2s}
+.bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:8px}.bars i:nth-child(3){height:11px}.bars i:nth-child(4){height:14px}
+.bars[data-level="1"] i:nth-child(-n+1),.bars[data-level="2"] i:nth-child(-n+2),
+.bars[data-level="3"] i:nth-child(-n+3),.bars[data-level="4"] i:nth-child(-n+4){background:var(--signal)}
+.bars[data-level="1"] i:nth-child(-n+1),.bars[data-level="2"] i:nth-child(-n+2){background:var(--warn)}
+.bars.locked i{background:var(--signal)}
+.packet-strip{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid-live{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted);min-width:0}
+.grid-live b{font-weight:650;padding:2px 7px;border-radius:6px;border:1px solid var(--edge);color:var(--faint);letter-spacing:.05em;flex:none}
+.grid-live b.on{background:var(--signal);border-color:var(--signal);color:#04150b}
+.grid-live span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-badge{padding:2px 8px;border-radius:6px;border:1px solid var(--edge);color:var(--muted);white-space:nowrap;font-family:var(--mono);font-size:10px;flex:none}
+.live-badge.ok{background:var(--signal);border-color:var(--signal);color:#04150b;font-weight:700}
+.live-badge.mid{background:var(--warn);border-color:var(--warn);color:#1a1200;font-weight:700}
+.live-badge.warn{background:var(--hot);border-color:var(--hot);color:#1a0800;font-weight:700}
+.live-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px}
+.live-rgb{color:#cfd3d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-stages{display:grid;grid-template-columns:repeat(4,auto);gap:4px;flex:none}
+.live-stages span{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-align:center;padding:2px 5px;
+  border-radius:5px;border:1px solid var(--edge);color:var(--faint);background:#0b0b10}
+.live-stages span.done{color:#08080c;background:#7c7c88;border-color:#7c7c88}
+.live-stages span.on{color:#04150b;background:var(--signal);border-color:var(--signal);font-weight:700}
+.live-bits{font-family:var(--mono);font-size:10.5px;color:#7ef0a8;letter-spacing:.08em;white-space:nowrap;overflow:hidden;min-height:14px}
 .live-text{display:block;min-height:30px;overflow-wrap:anywhere}
 .live-chars{font-size:19px;font-weight:650;color:#fff;letter-spacing:.01em;overflow-wrap:anywhere}
-.live-empty{font-size:19px;color:var(--faint)}
-.live-foot{display:block;margin-top:2px;font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live-meta{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
-.live-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:11px}
-.grid-live{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
-.grid-live b{font-weight:600;padding:2px 6px;border-radius:5px;border:1px solid var(--edge);color:var(--faint);letter-spacing:.04em}
-.grid-live b.on{background:#5ef08a;border-color:#5ef08a;color:#0b0b0c}
-.grid-live span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live-rgb{color:#cfd3d8;white-space:nowrap;overflow:hidden}
-.live-badge{padding:2px 7px;border-radius:5px;border:1px solid var(--edge);color:var(--muted);white-space:nowrap}
-.live-badge.ok{background:#5ef08a;border-color:#5ef08a;color:#0b0b0c;font-weight:700}
-.live-badge.mid{background:#ffcf6b;border-color:#ffcf6b;color:#0b0b0c;font-weight:700}
-.live-badge.warn{background:#ff8f6b;border-color:#ff8f6b;color:#0b0b0c;font-weight:700}
-#exposureNote{flex:1;text-align:right;font-size:11px;color:var(--muted)}
-.tx-live{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11px;color:var(--muted);padding:0 2px;overflow:hidden}
-.tx-live .tx-bits{color:#7ef0a8;letter-spacing:.08em;white-space:nowrap;overflow:hidden}
+.live-empty{font-size:14px;font-weight:400;color:var(--faint);line-height:1.4}
+.live-foot{display:block;margin-top:3px;font-family:var(--mono);font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-live{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:10.5px;color:var(--muted);padding:0 3px;overflow:hidden}
+.tx-live .tx-bits{color:#7ef0a8;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .col-visual:fullscreen .tx-live,.col-visual.is-fs .tx-live{display:none}
 
 /* ---------- dock ---------- */
-.dock{
-  background:#000;border-top:1px solid var(--edge);
-  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-}
-.dock-inner{display:flex;gap:10px;width:100%;max-width:640px;margin-inline:auto}
-.dock button{flex:1;min-height:50px;font-size:15px;font-weight:650}
+.dock{background:linear-gradient(180deg,#08080b,#040406);border-top:1px solid var(--edge);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.dock-inner{display:flex;gap:10px;width:100%;max-width:620px;margin-inline:auto}
+.dock button{flex:1;min-height:52px;font-size:15px;font-weight:660;border-radius:14px}
 .dock .primary{background:#fff;color:#000;border-color:#fff}
-.dock .primary:hover:not(:disabled){background:#e6e6e8;border-color:#e6e6e8}
+.dock .primary:hover:not(:disabled){background:#e8e8ec;border-color:#e8e8ec}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ---------- portrait compaction (one screen, no scroll) ---------- */
-@media (max-width:819px){
-  .card{padding:10px}
-  nav button{min-height:38px}
-  .status-banner{padding:9px 10px}
-  .status-banner h1{font-size:16px}
-  .stage{gap:6px}
-  #hint{font-size:12px}
-  #editor label{display:none}
-  #msg{min-height:44px;padding:8px}
-  .editor-foot{margin-top:6px}
-  .chip{min-height:26px;padding:3px 9px}
-  #sendSettings .mode-hint{display:none}
-  #turboEstimate{margin-top:3px}
-  details{margin-top:6px}
-  summary{padding:6px 0}
-  .seg-btn{padding:7px 4px}
-  .visual-bar{min-height:28px}
-  .live{padding:8px 10px;gap:6px}
-  .live-text{min-height:24px}
-  .live-chars,.live-empty{font-size:17px}
-}
-
-/* The emitter is the point of the sending screen: while a pass runs the speed
-   selector cannot be changed anyway, so a phone gives its height to the light. */
-@media (max-width:819px){
-  body[data-phase="sending"] #sendSettings,
-  body[data-phase="replying"] #sendSettings{display:none}
-  .tx-live{gap:6px;min-width:0}
-  .tx-count{white-space:nowrap}
-  .tx-bits{flex:1;min-width:0;text-overflow:ellipsis}
-}
-
-/* The live text is the point of the receiving screen: let it take the height
-   the control column has left over on a tablet or desktop. */
-@media (min-width:820px) and (orientation:landscape){
-  .col-control>.live{flex:1 1 auto;min-height:auto}
-  .col-control>.live .live-text{flex:1;align-items:flex-start}
-  .col-control>.live .live-chars,.col-control>.live .live-empty{font-size:26px;line-height:1.3}
-}
-
-.live-empty{font-weight:400;color:var(--faint);font-size:13px;line-height:1.4}
-@media (max-width:819px){.live-foot{font-size:10.5px}}
-.live-rest{font-family:var(--mono);font-size:11px;color:var(--faint)}
-@media (min-width:820px) and (orientation:landscape){
-  .col-control>.live .live-empty{font-size:14px}
-}
-
-/* A phone in receive mode spends its middle on the viewfinder, not on notes.
-   The viewfinder keeps a real 4:3 box (≈244px tall at 390px wide) instead of
-   collapsing to a 150px strip, and the screen scrolls under the fixed dock. */
-@media (max-width:819px){
-  #cameraPick{gap:6px}
-  .camera-pick small{display:none}
-  #cameraPick select{min-height:34px;font-size:13px}
-  #vision{gap:4px;flex:0 0 auto}
-  #viewer{flex:0 0 auto;width:100%;aspect-ratio:3/4;min-height:260px;max-height:62vh}
-  body[data-mode="tx"] .col-visual{flex:1 1 auto;min-height:260px}
-  body[data-mode="tx"] #viewer{min-height:0}
-  .stable-mode{padding:6px 8px;font-size:11px}
-  #diagnostics summary{padding:4px 0;font-size:11px}
-  #signal{font-size:11px}
-  .camera-tools button{min-height:30px;padding:4px 9px;font-size:11px}
-}
-
-/* Tablet portrait and landscape geometry lives after the base rules so it can
-   win over their defaults (same specificity, later wins). */
-/* A tablet held upright (e.g. 820x1180) is wider than the phone breakpoint but
-   still needs the single-column flow; the base two-item grid cannot fit its
-   camera card and would let the cards paint over each other. */
-@media (min-width:820px) and (orientation:portrait){
-  main.layout{display:flex;flex-direction:column;gap:12px;padding:0 24px 12px;overflow-y:auto;max-width:720px;margin-inline:auto;width:100%;scrollbar-width:none}
+/* ---------- portrait: one column, the stage keeps the height ---------- */
+@media (max-width:899px), (orientation:portrait){
+  main.layout{display:flex;flex-direction:column;gap:9px;padding:0 14px 8px;overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
   main.layout::-webkit-scrollbar{width:0}
-  main.layout>*{flex:0 0 auto}
   .col-control{display:contents}
   .col-control>*{flex:0 0 auto}
-  .col-control>nav{order:1;margin:0 auto;width:100%;max-width:660px}
+  .col-control>nav{order:1}
   .col-control>.stage{order:2}
-  .col-visual{order:3;flex:0 0 auto;min-height:0;margin:0 auto;width:100%;max-width:660px}
+  .col-visual{order:3;flex:1 1 auto;min-height:0}
   #livePanel{order:4}
   #editor{order:5}
   #sendSettings{order:6}
   #result{order:7}
   #attemptTools{order:8}
-  #viewer{flex:0 0 auto;width:100%;max-width:560px;margin-inline:auto;aspect-ratio:3/4;min-height:260px;max-height:58vh}
-  #vision{flex:0 0 auto}
-  #cameraPick,#vision,.visual-bar{max-width:560px;margin-inline:auto;width:100%}
-  body[data-mode="tx"] .col-visual{flex:1 1 auto;min-height:260px}
+  .card{padding:11px}
+  nav button{min-height:38px}
+  .status-banner{padding:10px 12px}
+  .status-banner h1{font-size:16px}
+  .stage{gap:5px}
+  #hint{font-size:12px}
+  #editor label{display:none}
+  #msg{min-height:46px;padding:9px 11px}
+  .editor-foot{margin-top:7px}
+  .chip{min-height:26px;padding:3px 10px}
+  .mode-hint{display:none}
+  #viewer{flex:0 0 auto;width:100%;aspect-ratio:4/3;min-height:200px;max-height:38vh}
+  body[data-mode="tx"] #viewer{display:none}
+  body[data-mode="tx"] .col-visual{min-height:300px}
+  .scan-frame{height:74%}
+  #vision{flex:0 0 auto;gap:4px}
+  .ring-row{gap:10px}
+  #packetRing{width:44px;height:44px}
+  .live{padding:9px 11px;gap:6px}
+  .live-stages,.live-bits{display:none}
+  .live-chars,.live-empty{font-size:17px}
+  .live-empty{font-size:12.5px}
+  #diagnostics summary{padding:5px 0}
+  .dock-inner{max-width:100%}
+  .dock button{min-height:48px}
+}
+/* the emitter is the point of the sending screen: give it the height */
+@media (max-width:899px), (orientation:portrait){
+  body[data-phase="sending"] #sendSettings,body[data-phase="replying"] #sendSettings{display:none}
+  body[data-phase="sending"] #editor,body[data-phase="replying"] #editor{display:none}
+  .tx-live{gap:6px;min-width:0}
+  .tx-count{white-space:nowrap}
+  .tx-bits{flex:1;min-width:0}
 }
 
-/* wide / landscape: two columns. Each column scrolls on its own instead of
-   compressing its cards into the remaining height. */
-@media (min-width:820px) and (orientation:landscape){
-  main.layout{grid-template-columns:minmax(320px,.9fr) 1.1fr;grid-template-rows:minmax(0,1fr);gap:16px}
-  .col-control{overflow-y:auto;padding-right:2px;scrollbar-width:none}
+/* ---------- landscape: two columns ---------- */
+@media (min-width:900px) and (orientation:landscape){
+  main.layout{grid-template-columns:minmax(340px,.86fr) 1.14fr;grid-template-rows:minmax(0,1fr);gap:16px;padding:0 18px 12px}
+  .col-control{overflow-y:auto;scrollbar-width:none;padding-right:2px}
   .col-control::-webkit-scrollbar{width:0}
-  /* A short landscape phone has less height than the control column needs;
-     let it scroll instead of squeezing nav/stage to zero (which painted the
-     editor over the mode tabs). */
   .col-control>*{flex:0 0 auto}
-  .col-visual{overflow-y:auto;scrollbar-width:none}
-  .col-visual::-webkit-scrollbar{width:0}
-  #viewer{flex:1 1 0;min-height:220px}
+  .col-visual{overflow:hidden}
+  #viewer{flex:1 1 0;min-height:240px}
   #vision{flex:0 0 auto}
-  .dock-inner{max-width:calc(50% - 24px);margin-inline:0}
+  .col-control>.live{flex:1 1 auto;min-height:120px;max-height:300px}
+  .col-control>.live .live-text{flex:1;min-height:34px;display:flex;align-items:center}
+  .col-control>.live .live-chars{font-size:24px;line-height:1.3}
+  .dock-inner{max-width:calc(50% - 40px);margin-inline:0}
+  .dock button{min-height:50px}
+}
+
+/* tablets held upright are wider than the phone breakpoint but still need the
+   single column flow */
+@media (min-width:900px) and (orientation:portrait){
+  main.layout{display:flex;flex-direction:column;gap:12px;padding:0 24px 12px;max-width:760px;margin-inline:auto;width:100%;overflow-y:auto;scrollbar-width:none}
+  main.layout::-webkit-scrollbar{width:0}
+  .col-control{display:contents}
+  .col-control>*{flex:0 0 auto}
+  .col-control>nav{order:1;margin:0 auto;width:100%;max-width:700px}
+  .col-control>.stage{order:2}
+  .col-visual{order:3;flex:0 0 auto;margin:0 auto;width:100%;max-width:700px;min-height:360px}
+  #livePanel{order:4}#editor{order:5}#sendSettings{order:6}#result{order:7}#attemptTools{order:8}
+  #viewer{flex:1 1 0;min-height:280px;max-height:56vh}
 }

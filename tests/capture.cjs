@@ -132,14 +132,17 @@ overlay.canvas={clientWidth:320,clientHeight:360,width:320,height:360,getContext
 overlay.drawTrace=()=>{};
 const syntheticVideo={videoWidth:640,videoHeight:360};
 const detailRect={x:.3,y:.3,w:.4,h:.4};
+// The analysis-scope chip moved to the DOM (#signal, covered by
+// reception-guide.cjs); the canvas keeps only the detected target and its
+// label, so the reticle owns the rest of the camera view.
 for(const [debug,lang,expected] of [
- [{focusPhase:'tracking'},'en','Full frame'],
- [{focus:detailRect,focusPhase:'tracking'},'en','Detail area'],
- [{focus:detailRect,focusPhase:'widening'},'ko','정밀 범위 확장'],
- [{focus:detailRect,focusPhase:'manual',region:{x:.6,y:.4,radius:.22}},'ko','선택 영역'],
- [{region:{x:.2,y:.5,radius:.31}},'en','Widening selection']
+ [{target:{x:.3,y:.3,w:.4,h:.4,locked:true,seen:true}},'en','Receiving'],
+ [{target:{x:.3,y:.3,w:.4,h:.4,locked:false,seen:false}},'ko','광원 후보'],
+ [{target:{x:.3,y:.3,w:.4,h:.4,locked:true,seen:true,reacquiring:true}},'en','Reacquiring'],
+ [{focus:detailRect,focusPhase:'tracking',region:{x:.6,y:.4,radius:.22}},'en',undefined]
 ]){
+ text.length=0;
  overlay.draw(syntheticVideo,debug,null,false,lang,100);
  assert.equal(text.pop(),expected);
 }
-console.log('Camera overlay distinguishes unavailable detail, cropped detail and manual region PASS');
+console.log('Camera overlay draws only the detected target and its label; the reticle owns the rest PASS');

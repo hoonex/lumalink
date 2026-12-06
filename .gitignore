@@ -8,3 +8,4 @@ node_modules/
 *.tar.gz
 .openai/
 qa/
+__pycache__/

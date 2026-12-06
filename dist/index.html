@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000"><title>Luma Link</title><meta name="app-version" content="grid-2">
+<meta name="theme-color" content="#000000"><title>Luma Link</title><meta name="app-version" content="grid-3">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=grid-2">
+<link rel="stylesheet" href="style.css?v=grid-3">
 </head>
 <body data-mode="tx" data-phase="idle">
-<header><strong class="brand"><span class="brand-text">Luma Link<small>Optical message transfer</small></span></strong><button id="lang" type="button"></button></header>
+<header>
+  <strong class="brand"><span class="brand-text">Luma Link<small>Optical message transfer · <span id="version">grid v3</span></small></span></strong>
+  <div class="head-tools"><button id="lang" type="button"></button></div>
+</header>
 
 <main class="layout">
 <section class="col col-control">
@@ -20,10 +23,18 @@
 </section>
 
 <section id="livePanel" class="live card" hidden aria-live="off">
-<div class="live-top"><span id="liveTitle" class="live-title"></span><span id="liveSignal" class="live-signal"><i id="liveSwatch"></i><b id="liveLevel">\u2014</b></span></div>
-<div class="grid-live" id="gridLive" hidden><b id="gridState">GRID</b><span id="gridMeta"></span></div>
-<div class="live-row"><span id="liveRgb" class="live-rgb">R \u2014 · G \u2014 · B \u2014 · L \u2014</span><span id="liveBadge" class="live-badge">\u2014</span></div>
-<div class="live-stages" id="liveStages"><span data-stage="sync">SYNC</span><span data-stage="header">HEADER</span><span data-stage="data">DATA</span><span data-stage="fec">FEC·CRC</span></div>
+<div class="live-top">
+  <span id="liveTitle" class="live-title"></span>
+  <span class="live-tools">
+    <span id="signalBars" class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span id="liveSignal" class="live-signal"><i id="liveSwatch"></i><b id="liveLevel">—</b></span>
+  </span>
+</div>
+<div class="packet-strip">
+  <span id="gridLive" class="grid-live" hidden><b id="gridState">GRID</b><span id="gridMeta"></span></span>
+  <span id="liveBadge" class="live-badge">—</span>
+</div>
+<div class="live-row"><span id="liveRgb" class="live-rgb">R — · G — · B — · L —</span><span id="liveStages" class="live-stages"><span data-stage="sync">SYNC</span><span data-stage="header">HEADER</span><span data-stage="data">DATA</span><span data-stage="fec">FEC·CRC</span></span></div>
 <div class="live-bits"><span id="liveBits">·</span></div>
 <div class="live-text" id="liveText"><span class="live-chars" id="liveChars">·</span><span class="live-foot" id="liveFoot" hidden></span></div>
 </section>
@@ -43,32 +54,26 @@
 
 <section id="sendSettings" class="send-settings card">
 <div class="mode-toggle">
-<span class="mode-label">Transfer speed</span>
-<div class="seg" role="group" aria-label="Transfer mode">
-<button type="button" class="seg-btn" data-mode-btn="turbo">35 Turbo</button>
-<button type="button" class="seg-btn" data-mode-btn="fast">65 Fast</button>
-<button type="button" class="seg-btn active" data-mode-btn="stable">130 Safe</button>
-</div>
-<p class="mode-hint" id="modeHint">130ms Safe · works with 30fps cameras</p>
+<span class="mode-label">Transfer</span>
+<select id="source" aria-label="Transfer method"></select>
+<p class="mode-hint" id="modeHint"></p>
 <p id="turboEstimate" aria-live="polite"></p>
 <p id="rxSpeed" aria-live="polite"></p>
 </div>
 <p id="duration" hidden></p>
 <details id="sendOptions"><summary id="sendOptionsTitle"></summary>
-<div class="send-options-body"><select id="source"></select><button id="test" type="button"></button><p id="sourceTip"></p></div>
+<div class="send-options-body"><button id="test" type="button"></button><p id="sourceTip"></p></div>
 </details>
-</section>
-
-<section id="result" hidden class="card result-card">
-<div class="result-tools"><span id="receivedLabel"></span><button id="copy" type="button"></button></div>
-<p id="received" tabindex="-1"></p><p id="recovered" hidden></p><p id="copyNote" role="status"></p>
 </section>
 
 <section id="attemptTools" hidden><button id="copyAttempt" type="button"></button><p id="attemptNote" role="status"></p><textarea id="attemptText" readonly hidden></textarea></section>
 </section>
 
 <section class="col col-visual" id="visual">
-<div class="visual-bar"><span id="visualLabel"></span><button id="fsBtn" type="button" aria-pressed="false">전체화면</button></div>
+<div class="visual-bar">
+  <span id="visualLabel"></span>
+  <span class="visual-tools"><span id="qualityChip" class="quality-chip" hidden><i></i><b>—</b></span><button id="fsBtn" type="button" aria-pressed="false">전체화면</button></span>
+</div>
 
 <div id="cameraPick" class="camera-pick" hidden>
 <div class="camera-option"><label id="cameraFacingLabel" for="cameraFacing">Camera</label>
@@ -80,24 +85,29 @@
 </div>
 
 <div id="viewer" tabindex="0" role="button" hidden>
-<video playsinline muted></video><canvas id="mark" aria-hidden="true"></canvas>
-<div class="scan-overlay" aria-hidden="true">
-<div class="scan-frame"></div>
-<div class="scan-corners"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
-<div class="scan-cross"><i></i><i></i></div>
-<div class="scan-line"></div>
-</div>
+<video playsinline muted></video><canvas id="mark" aria-hidden="true"></canvas><canvas id="reticle" aria-hidden="true"></canvas>
+<div class="scan-overlay" aria-hidden="true"><div class="scan-frame"></div></div>
 </div>
 
 <div id="vision" hidden>
-<div class="camera-tools"><p id="signal" aria-live="off"></p><button id="autoArea" type="button"></button></div>
-<div class="camera-tools"><button id="exposure" type="button">노출 낮추기</button><span id="exposureNote" role="status"></span></div>
-<p id="aim"></p>
-<div id="stableMode" class="stable-mode"><span id="stableTimingLabel">Stable mode (200/160ms)</span><label class="switch"><input type="checkbox" id="stableTiming"><span class="track"><span class="thumb"></span></span></label></div>
+<div class="ring-row" id="ringRow">
+  <svg id="packetRing" viewBox="0 0 48 48" aria-hidden="true">
+    <circle class="ring-track" cx="24" cy="24" r="19"></circle>
+    <circle class="ring-ticks" cx="24" cy="24" r="19"></circle>
+    <circle class="ring-fill" cx="24" cy="24" r="19"></circle>
+  </svg>
+  <div class="ring-copy"><b id="ringCount">0/0</b><span id="ringLabel"></span></div>
+  <p id="aim"></p>
+</div>
 <details id="diagnostics"><summary><span id="diagnosticTitle"></span><span id="fpsBrief"></span></summary>
-<div class="diagnostic-body"><div class="vision-controls"><button id="showMask" type="button" aria-pressed="false"></button></div>
-<p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="Observed brightness"></canvas>
-<div id="liveAttemptTools" hidden><button id="copyLiveAttempt" type="button"></button><p id="liveAttemptNote" role="status"></p><textarea id="liveAttemptText" readonly hidden></textarea></div></div>
+<div class="diagnostic-body">
+  <p id="signal" aria-live="off"></p>
+  <div class="vision-controls"><button id="showMask" type="button" aria-pressed="false"></button><button id="autoArea" type="button"></button><button id="exposure" type="button">노출 낮추기</button></div>
+  <p id="exposureNote" role="status"></p>
+  <p id="fps"></p><p id="retryCount"></p><div class="observed"><i id="swatch"></i><span id="observed"></span></div><canvas id="trace" aria-label="Observed brightness"></canvas>
+  <div class="stable-mode"><span id="stableTimingLabel">Stable mode (200/160ms)</span><label class="switch"><input type="checkbox" id="stableTiming"><span class="track"><span class="thumb"></span></span></label></div>
+  <div id="liveAttemptTools" hidden><button id="copyLiveAttempt" type="button"></button><p id="liveAttemptNote" role="status"></p><textarea id="liveAttemptText" readonly hidden></textarea></div>
+</div>
 </details>
 </div>
 
@@ -109,33 +119,29 @@
 <div id="txLive" class="tx-live" hidden>
 <span id="txCount" class="tx-count"></span><span id="txBits" class="tx-bits"></span>
 </div>
+
+<section id="result" hidden class="result-card">
+<div class="result-mark" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20"/><path d="M13.5 22.6l5.6 5.6 11.4-12"/></svg></div>
+<div class="result-tools"><span id="receivedLabel"></span><button id="copy" type="button"></button></div>
+<p id="received" tabindex="-1"></p><p id="recovered" hidden></p><p id="copyNote" role="status"></p>
+</section>
 </section>
 </main>
 
 <footer class="dock"><div class="dock-inner"><button id="restart" type="button" hidden></button><button id="go" type="button" class="primary"></button><button id="ack" type="button" hidden></button></div></footer>
 
-<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=layout-3"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=layout-3"></script><script src="calibration.js?v=turbo-1"></script><script src="glow.js?v=layout-3"></script><script src="capture.js?v=layout-4"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="grid.js?v=grid-2"></script><script src="app.js?v=grid-2"></script>
+<script src="codec.js?v=mono-1"></script><script src="tracker.js?v=layout-3"></script><script src="fec.js?v=mono-1"></script><script src="screen.js?v=layout-3"></script><script src="calibration.js?v=turbo-1"></script><script src="glow.js?v=layout-3"></script><script src="capture.js?v=grid-3"></script><script src="feedback.js?v=live-report-1"></script><script src="dual.js?v=range-2"></script><script src="focus.js?v=focus-1"></script><script src="weak.js?v=range-2"></script><script src="camera.js?v=lens-1"></script><script src="grid.js?v=grid-3"></script><script src="reticle.js?v=grid-3"></script><script src="app.js?v=grid-3"></script>
 <script>
 (function(){
 'use strict';
-// View-only wiring: speed segments, quick chips, status badge and the
-// fullscreen stage. Nothing here drives the transfer engine.
-var segBtns=document.querySelectorAll('[data-mode-btn]'),
-    stable=document.getElementById('stableTiming'),
-    hint=document.getElementById('modeHint');
-var HINT={turbo:'35ms Turbo \u00b7 needs a 60fps camera',fast:'65ms Fast \u00b7 needs a 60fps camera',stable:'130ms Safe \u00b7 works with 30fps cameras'};
+// View-only wiring: the speed selector switch, quick chips, the status badge
+// and the fullscreen stage. Nothing here drives the transfer engine.
+var stable=document.getElementById('stableTiming'), hint=document.getElementById('modeHint');
+var HINT={turbo:'35ms Turbo · needs a 60fps camera',fast:'65ms Fast · needs a 60fps camera',stable:'130ms Safe · works with 30fps cameras'};
 var syncing=false;
-function paintSeg(mode){ segBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.modeBtn===mode); }); if(hint) hint.textContent=HINT[mode]||HINT.stable; }
-function setSeg(mode){
-  syncing=true;
-  try{
-    if(stable){ stable.checked=(mode==='stable'); stable.dispatchEvent(new Event('change',{bubbles:true})); }
-    paintSeg(mode);
-  } finally { syncing=false; }
-}
-function setSegVisual(mode){ paintSeg(mode); }
-segBtns.forEach(function(b){ b.addEventListener('click', function(){ setSeg(b.dataset.modeBtn); }); });
-if(stable){ stable.addEventListener('change', function(){ if(syncing) return; setSegVisual(stable.checked?'stable':'turbo'); }); }
+function paintTiming(mode){ if(hint) hint.textContent=HINT[mode]||HINT.stable; }
+function setStable(on){ syncing=true; try{ if(stable) stable.checked=on; } finally { syncing=false; } paintTiming(on?'stable':'turbo'); }
+if(stable){ stable.addEventListener('change', function(){ if(syncing) return; paintTiming(stable.checked?'stable':'turbo'); }); paintTiming(stable.checked?'stable':'turbo'); }
 
 // Status banner: mirrors body[data-phase] and the #status text into a small
 // badge and orb. Observers watch only what the banner reads, the write is
@@ -150,22 +156,15 @@ function syncBanner(){
   var phase=document.body.getAttribute('data-phase')||'';
   var txt=(statusEl.textContent||'').trim();
   var label='IDLE', cls='';
-  if(phase==='received'||phase==='confirmed'||/received|\ubc1b\uc558\uc5b4\uc694/.test(txt)){ label='DONE'; cls='is-done'; }
-  else if(phase==='listen'||phase==='sending'||phase==='ackListen'||phase==='replying'||/(looking|detect|receiving|transmit|\ucc3e\uace0|\uac10\uc9c0|\uc218\uc2e0 \uc911|\uc804\uc1a1 \uc911)/.test(txt)){ label='ACTIVE'; cls='is-live'; }
+  if(phase==='received'||phase==='confirmed'||/received|받았어요/.test(txt)){ label='DONE'; cls='is-done'; }
+  else if(phase==='listen'||phase==='sending'||phase==='ackListen'||phase==='replying'||/(looking|detect|receiving|transmit|찾고|감지|수신 중|전송 중)/.test(txt)){ label='ACTIVE'; cls='is-live'; }
   var sig=label+'|'+cls;
   if(sig===lastSig) return;
   lastSig=sig;
   writing=true;
   try{
-    if(badge){
-      if(badge.textContent!==label) badge.textContent=label;
-      var bc='status-badge '+cls;
-      if(badge.className!==bc) badge.className=bc;
-    }
-    if(orb){
-      var oc='status-orb '+cls;
-      if(orb.className!==oc) orb.className=oc;
-    }
+    if(badge){ if(badge.textContent!==label) badge.textContent=label; var bc='status-badge '+cls; if(badge.className!==bc) badge.className=bc; }
+    if(orb){ var oc='status-orb '+cls; if(orb.className!==oc) orb.className=oc; }
   } finally { writing=false; }
 }
 function scheduleBanner(){
@@ -174,12 +173,8 @@ function scheduleBanner(){
   requestAnimationFrame(function(){ scheduled=false; syncBanner(); });
 }
 if(typeof MutationObserver==='function'){
-  new MutationObserver(scheduleBanner)
-    .observe(document.body,{attributes:true,attributeFilter:['data-phase','data-mode']});
-  if(statusEl){
-    new MutationObserver(scheduleBanner)
-      .observe(statusEl,{childList:true,characterData:true,subtree:true});
-  }
+  new MutationObserver(scheduleBanner).observe(document.body,{attributes:true,attributeFilter:['data-phase','data-mode','data-state']});
+  if(statusEl) new MutationObserver(scheduleBanner).observe(statusEl,{childList:true,characterData:true,subtree:true});
 }
 syncBanner();
 
@@ -187,14 +182,8 @@ syncBanner();
 var sourceEl=document.getElementById('source');
 if(sourceEl){
   sourceEl.addEventListener('change', function(){
-    if(this.value==='torch'){
-      setSeg('stable');
-      if(hint) hint.textContent='Flashlight: screen-only timings \u2014 auto-set to 130ms Safe';
-    } else {
-      syncing=true;
-      try{ if(stable) stable.checked=false; } finally { syncing=false; }
-      paintSeg('stable');
-    }
+    if(this.value==='torch'){ setStable(true); if(hint) hint.textContent='Flashlight: screen-only timings — auto-set to 130ms Safe'; }
+    else setStable(true);
   });
 }
 
@@ -212,7 +201,7 @@ document.querySelectorAll('.chip').forEach(function(b){
 // class where the browser has no Fullscreen API (iPhone Safari, some tablets).
 var visual=document.getElementById('visual'), fsBtn=document.getElementById('fsBtn'),
     fsExit=document.getElementById('fsExit'), lampBox=document.getElementById('lampBox'),
-    lampEl=document.getElementById('lamp');
+    lampEl=document.getElementById('lamp'), viewer=document.getElementById('viewer');
 var fsState=false;
 window.lumaFullscreen=function(){ return fsState };
 function resizeLamp(){
@@ -220,11 +209,7 @@ function resizeLamp(){
   var r=lampBox.getBoundingClientRect();
   var box=Math.min(Math.max(0,r.width-24),Math.max(0,r.height-24));
   var size=Math.max(96,Math.floor(box));
-  if(lampEl.dataset.size!==String(size)){
-    lampEl.dataset.size=String(size);
-    lampEl.style.width=size+'px';
-    lampEl.style.height=size+'px';
-  }
+  if(lampEl.dataset.size!==String(size)){ lampEl.dataset.size=String(size); lampEl.style.width=size+'px'; lampEl.style.height=size+'px'; }
 }
 function paintFs(){
   var on=!!fsState;
@@ -234,11 +219,8 @@ function paintFs(){
   resizeLamp();
 }
 function enterFs(){
-  fsState=true;
-  paintFs();
-  if(visual.requestFullscreen){
-    visual.requestFullscreen({navigationUI:'hide'}).then(paintFs,function(){ paintFs(); });
-  }
+  fsState=true; paintFs();
+  if(visual.requestFullscreen){ visual.requestFullscreen({navigationUI:'hide'}).then(paintFs,function(){ paintFs(); }); }
 }
 function exitFs(){
   fsState=false;

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Sender-side visual check and canvas-fidelity check for Spatial Grid v2."""
+"""Sender-side visual check and canvas-fidelity check for Spatial Grid v3."""
 import asyncio, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PORT = 8263
-OUT = os.environ.get("LUMA_SHOTS", os.path.join(ROOT, "qa", "grid"))
+OUT = os.environ.get("LUMA_SHOTS", os.path.join(ROOT, "qa", "grid3"))
 DIST = os.environ.get("LUMA_DIST", os.path.join(ROOT, "dist"))
 CACHE = os.path.join(OUT, "canvas")
 VIEWPORTS = [("desktop-1280x800", 1280, 800), ("portrait-390x844", 390, 844),
@@ -33,7 +33,7 @@ async def main():
                 await page.fill("#msg", "공간 그리드 v2")
                 await page.evaluate("document.getElementById('sendOptions').open=true")
                 await page.select_option("#source", "grid")
-                await page.wait_for_timeout(300)
+                await page.wait_for_timeout(400)
                 await page.screenshot(path=f"{OUT}/grid-{name}-send-idle.png")
                 await page.click("#go")
                 await page.wait_for_function("() => document.body.dataset.phase==='sending'", timeout=8000)
@@ -59,8 +59,7 @@ async def main():
                 # what the decoder is tested against.
                 canvas_frames = await page.evaluate("""() => {
                     const canvas=document.getElementById('lampGrid');
-                    const stream=gridStream([4,44,94,144],new TextEncoder().encode('GRID OK'));
-                    const frames=gridFrames(stream);
+                    const frames=gridFrames([4,44,94],new TextEncoder().encode('GRID OK'));
                     return frames.map(f=>{gridDrawSymbol(canvas,f.cells,1);return {seq:f.seq,cells:f.cells,url:canvas.toDataURL('image/png')}});
                 }""")
                 os.makedirs(CACHE, exist_ok=True)

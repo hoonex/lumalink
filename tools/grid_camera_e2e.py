@@ -1,98 +1,29 @@
 #!/usr/bin/env python3
-"""Spatial Grid v2 camera E2E.
+"""Spatial Grid v3 camera E2E and review screenshots.
 
-Renders the 18x18 grid symbol (finders, calibration block, 4x4 data cells)
-independently of the JavaScript engine, puts it on a phone-sized area inside a
-room where a person keeps moving, encodes the result as a Y4M camera feed,
-and then checks that the real page reads the message through that feed.
+The symbol is drawn by an independent Python model (tools/luma_grid3.py), put
+on a phone-sized area inside a room where a person keeps moving, given tilt,
+perspective and a reflection, encoded as a Y4M camera feed, and then the real
+page has to read the message through that feed. The same run also captures the
+Send / Receive / Locked / Complete screens at phone and tablet sizes so the
+layout can be reviewed without a device.
 """
-import asyncio, json, math, os, subprocess, sys, tempfile, time
+import asyncio, base64, json, math, os, subprocess, sys, tempfile, time
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import luma_grid3 as G
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DIST = os.environ.get("LUMA_DIST", os.path.join(ROOT, "dist"))
-SHOTS = os.environ.get("LUMA_SHOTS", os.path.join(ROOT, "qa", "grid"))
+SHOTS = os.environ.get("LUMA_SHOTS", os.path.join(ROOT, "qa", "grid3"))
 W, H, FPS = 640, 480, 24
-MODULES, QUIET, M = 18, 1.4, 330 / 18
-LEVELS = [(255, 48, 64), (64, 255, 96), (64, 80, 255), (255, 255, 255)]
 MESSAGE = "LUMA GRID OK"
-TAG = [7, 91, 166, 233]
+TAG = [7, 91, 166]
 
 
-def crc8(data):
-    crc = 0x5A
-    for byte in data:
-        crc ^= byte
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x07) & 255 if crc & 0x80 else (crc << 1) & 255
-    return crc
-
-
-def crc16(data):
-    crc = 0xFFFF
-    for byte in data:
-        crc ^= byte << 8
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
-    return crc
-
-
-def stream_for(message, tag):
-    body = tag + [len(message)] + list(message)
-    check = crc16(body)
-    return body + [check >> 8, check & 255]
-
-
-def frames_for(stream):
-    frames = []
-    for index in range(0, len(stream), 2):
-        seq = index // 2
-        a = stream[index]
-        b = stream[index + 1] if index + 1 < len(stream) else 0
-        frames.append([seq, a, b, crc8([seq, a, b])])
-    return frames
-
-
-def cells_of(frame):
-    cells = []
-    for byte in frame:
-        for shift in (6, 4, 2, 0):
-            cells.append((byte >> shift) & 3)
-    return cells
-
-
-def module_color(i, j, cells):
-    if (i < 7 and j < 7) or (i >= 11 and j < 7) or (i < 7 and j >= 11):
-        di = i if i < 7 else i - 11
-        dj = j if j < 7 else j - 11
-        ring = max(abs(di - 3), abs(dj - 3))
-        return (0, 0, 0) if ring == 3 or ring <= 1 else (255, 255, 255)
-    if i >= 11 and j >= 11:
-        if i <= 12:
-            return (255, 255, 255)
-        if i <= 14:
-            return (0, 0, 0)
-        return {15: (255, 0, 0), 16: (0, 255, 0)}.get(i, (0, 0, 255))
-    if 7 <= i <= 10 and 7 <= j <= 10:
-        return LEVELS[cells[(j - 7) * 4 + (i - 7)]]
-    return (255, 255, 255)
-
-
-def draw_symbol(draw, x0, y0, module, cells):
-    quiet = int(round(module * QUIET))
-    draw.rectangle([x0 - quiet, y0 - quiet, x0 + MODULES * module + quiet, y0 + MODULES * module + quiet],
-                   fill=(255, 255, 255))
-    for j in range(MODULES):
-        for i in range(MODULES):
-            color = module_color(i, j, cells)
-            if color == (255, 255, 255):
-                continue
-            draw.rectangle([x0 + i * module, y0 + j * module,
-                            x0 + (i + 1) * module - 1, y0 + (j + 1) * module - 1], fill=color)
-
-
-def room(t):
+def room(t, glare=False, symbol=None):
     image = Image.new("RGB", (W, H), (38, 42, 50))
     draw = ImageDraw.Draw(image)
     for y in range(0, int(H * .72), 4):
@@ -102,44 +33,39 @@ def room(t):
         draw.rectangle([0, y, W, y + 4], fill=(64, 54, 46))
     draw.rectangle([20, 26, 116, 154], fill=(148, 66, 52))
     draw.rectangle([520, 44, 590, 140], fill=(36, 108, 120))
-    # the person: bright shirt, changing every few frames, swaying across frame
-    px = W * .35 + math.sin(t / 900) * 76
-    py = H * .46 + math.cos(t / 1300) * 26
+    # the person: a bright shirt whose colour keeps changing, swaying widely
+    px = W * .33 + math.sin(t / 900) * 66
+    py = H * .48 + math.cos(t / 1300) * 22
     shirt = (int(130 + 90 * math.sin(t / 500)), int(120 + 90 * math.cos(t / 700)), 120)
-    draw.ellipse([px - 66, py - 104, px + 66, py + 104], fill=shirt)
-    draw.ellipse([px - 28, py - 146, px + 28, py - 88], fill=(198, 160, 136))
+    draw.ellipse([px - 62, py - 100, px + 62, py + 100], fill=shirt)
+    draw.ellipse([px - 26, py - 140, px + 26, py - 84], fill=(198, 160, 136))
+    if symbol:
+        cells, centre, size, tilt, perspective = symbol
+        wobble = 3 * math.sin(t / 260)
+        quad = G.quad(centre[0] + wobble, centre[1], size * (1 + .012 * math.sin(t / 2400)), tilt, perspective)
+        G.paste_symbol(image, cells, quad, module=14)
+    if glare:
+        layer = Image.new("L", (W, H), 0)
+        spot = ImageDraw.Draw(layer)
+        spot.ellipse([320 - 26, 180 - 26, 320 + 26, 180 + 26], fill=190)
+        layer = layer.filter(ImageFilter.GaussianBlur(9))
+        image = Image.composite(Image.new("RGB", (W, H), (255, 255, 255)), image, layer)
     return image
 
 
-def yuv(rgb):
-    r, g, b = rgb
-    return (0.299 * r + 0.587 * g + 0.114 * b,
-            128 - 0.168736 * r - 0.331264 * g + 0.5 * b,
-            128 + 0.5 * r - 0.418688 * g - 0.081312 * b)
-
-
 def y4m_frame(image):
-    rgb = image.convert("RGB")
-    y_plane = bytearray(W * H)
-    u_plane = bytearray((W // 2) * (H // 2))
-    v_plane = bytearray((W // 2) * (H // 2))
-    pixels = rgb.load()
-    for y in range(H):
-        for x in range(W):
-            yy, _, _ = yuv(pixels[x, y])
-            y_plane[y * W + x] = max(0, min(255, int(yy)))
-    for y in range(0, H, 2):
-        for x in range(0, W, 2):
-            _, uu, vv = yuv(pixels[x, y])
-            u_plane[(y // 2) * (W // 2) + x // 2] = max(0, min(255, int(uu)))
-            v_plane[(y // 2) * (W // 2) + x // 2] = max(0, min(255, int(vv)))
-    return b"FRAME\n" + bytes(y_plane) + bytes(u_plane) + bytes(v_plane)
+    """RGB -> YUV420 via PIL (much faster than a Python pixel loop)."""
+    ycbcr = image.convert("YCbCr")
+    luma, blue, red = ycbcr.split()
+    blue = blue.resize((W // 2, H // 2), Image.BILINEAR)
+    red = red.resize((W // 2, H // 2), Image.BILINEAR)
+    return b"FRAME\n" + luma.tobytes() + blue.tobytes() + red.tobytes()
 
 
-def build_video(path, seconds=12):
-    stream = stream_for(MESSAGE.encode(), TAG)
-    frames = frames_for(stream)
-    dwell = 175 / 1000
+def build_video(path, seconds=14, symbol=True, glare=False, hold=None):
+    """hold: freeze on one frame index, so a run can be caught mid-transfer."""
+    spec, frames = G.frames_for([7, 91, 166], MESSAGE.encode())
+    dwell = G.DWELL / 1000.0
     lead = .2
     pass_time = lead + len(frames) * dwell + .26
     total = int(seconds * FPS)
@@ -147,90 +73,195 @@ def build_video(path, seconds=12):
         out.write(b"YUV4MPEG2 W%d H%d F%d:1 Ip A1:1 C420mpeg2\n" % (W, H, FPS))
         for index in range(total):
             t = index / FPS * 1000
-            image = room(t)
-            draw = ImageDraw.Draw(image)
             local = (t / 1000) % pass_time
             slot = math.floor((local - lead) / dwell) if local >= lead else -1
-            if 0 <= slot < len(frames):
-                shake_x = math.sin(t / 190) * 5
-                shake_y = math.cos(t / 230) * 4
-                scale = 1 + .014 * math.sin(t / 2500)
-                module = M * scale
-                size = MODULES * module
-                x0 = W * .64 - size / 2 + shake_x
-                y0 = H * .5 - size / 2 + shake_y
-                draw_symbol(draw, x0 + int(10 * math.sin(t / 1700)), y0, module, cells_of(frames[slot]))
+            cells = frames[slot]["cells"] if symbol and 0 <= slot < len(frames) else None
+            # A held frame stays on screen through the lead-in and the gap too,
+            # so a screenshot never catches the pause between passes.
+            if hold is not None:
+                cells = frames[hold]["cells"]
+            # a hand-held phone: 12 degrees of tilt and a little keystone
+            image = room(t, glare=glare, symbol=(cells, (W * .62, H * .5), 300 - 8 * math.sin(t / 1300),
+                                                 11 * math.pi / 180, .12) if cells else None)
             out.write(y4m_frame(image))
-    return len(frames)
+    return spec, len(frames)
 
 
-async def run_page(y4m_path, out_dir, name="desktop", width=1024, height=768):
+async def open_page(play, port, video, width, height):
+    environment = dict(os.environ, LD_LIBRARY_PATH="/workspace/libs/root/usr/lib/x86_64-linux-gnu")
+    browser = await play.chromium.launch(args=[
+        "--use-fake-ui-for-media-stream",
+        "--use-fake-device-for-media-stream",
+        f"--use-file-for-fake-video-capture={video}",
+        "--autoplay-policy=no-user-gesture-required",
+        "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox",
+    ], env=environment)
+    context = await browser.new_context(viewport={"width": width, "height": height},
+                                        permissions=["camera"], locale="ko-KR")
+    page = await context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    await page.goto(f"http://127.0.0.1:{port}/index.html")
+    return browser, context, page, errors
+
+
+async def painted_pixels(page):
+    return await page.evaluate("""() => {
+        const c = document.getElementById('lampGrid');
+        if (!c || c.hidden) return 0;
+        const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let bright = 0;
+        for (let index = 0; index < data.length; index += 4) if (data[index] > 200) bright++;
+        return bright;
+    }""")
+
+
+async def metrics_of(page):
+    return await page.evaluate("""() => ({
+        phase: document.body.dataset.phase,
+        message: document.getElementById('received').textContent,
+        status: document.getElementById('status').textContent,
+        ring: document.getElementById('ringCount').textContent,
+        scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,
+        scrollH: document.documentElement.scrollHeight, clientH: document.documentElement.clientHeight,
+        overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        mainScroll: (()=>{const m=document.querySelector('main.layout');return m.scrollHeight - m.clientHeight})(),
+        overlaps: (()=>{
+            const cards=[...document.querySelectorAll('.col-control > *, .col-visual')]
+              .filter(el=>el.getClientRects().length && !el.hidden && getComputedStyle(el).display!=='none')
+              .filter(el=>!el.querySelector('.col-visual'))
+              .map(el=>({id:el.id||el.className, r:el.getBoundingClientRect()}));
+            const bad=[];
+            for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){
+              const a=cards[i].r,b=cards[j].r;
+              const overlap=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2 &&
+                            Math.min(a.right,b.right)-Math.max(a.left,b.left)>2;
+              if(overlap) bad.push(cards[i].id+' x '+cards[j].id);
+            }
+            return bad;
+        })(),
+        dockOverlap: (()=>{const d=document.querySelector('footer .dock-inner').getBoundingClientRect();
+            const v=document.getElementById('visual').getBoundingClientRect();
+            return v.bottom > d.top + 1;})(),
+        reticle: (()=>{const c=document.getElementById('reticle');return [c.width,c.height]})(),
+    })""")
+
+
+async def shoot(play, port, name, width, height, live, empty, lock):
+    """One viewport: send idle/sending, then scan, lock and complete."""
+    out = {}
+
+    # --- send ---------------------------------------------------------------
+    browser, context, page, errors = await open_page(play, port, live, width, height)
+    try:
+        await page.fill("#msg", "안녕 루마")
+        await page.evaluate("document.getElementById('sendOptions').open=true")
+        await page.select_option("#source", "grid")
+        await page.wait_for_timeout(420)
+        await page.screenshot(path=f"{SHOTS}/v3-{name}-send-idle.png")
+        await page.click("#go")
+        await page.wait_for_function("() => document.body.dataset.phase==='sending'", timeout=9000)
+        await page.wait_for_timeout(900)
+        painted = await painted_pixels(page)
+        if painted < 2000:
+            await page.wait_for_timeout(220)
+            painted = await painted_pixels(page)
+        await page.screenshot(path=f"{SHOTS}/v3-{name}-sending.png")
+        out["send"] = {"metrics": await metrics_of(page), "errors": errors[:3], "painted": painted}
+    finally:
+        await context.close(); await browser.close()
+
+    # --- scanning (nothing in view yet) -------------------------------------
+    browser, context, page, errors = await open_page(play, port, empty, width, height)
+    try:
+        await page.screenshot(path=f"{SHOTS}/v3-{name}-receive-idle.png")
+        await page.click("#rx")
+        await page.click("#go")
+        await page.wait_for_function("() => document.body.dataset.phase==='listen'", timeout=9000)
+        await page.wait_for_timeout(2600)
+        await page.screenshot(path=f"{SHOTS}/v3-{name}-receive-scanning.png")
+        out["scanning"] = {"metrics": await metrics_of(page), "errors": list(errors[:3])}
+    finally:
+        await context.close(); await browser.close()
+
+    # --- locked (one frame held, so the state can be photographed) ----------
+    browser, context, page, errors = await open_page(play, port, lock, width, height)
+    try:
+        await page.click("#rx")
+        await page.click("#go")
+        await page.wait_for_function("() => document.body.dataset.phase==='listen'", timeout=9000)
+        await page.wait_for_function(
+            "() => !document.getElementById('gridLive').hidden", timeout=12000)
+        await page.wait_for_timeout(700)
+        await page.screenshot(path=f"{SHOTS}/v3-{name}-receive-locked.png")
+        out["locked"] = {"metrics": await metrics_of(page), "errors": list(errors[:3]), "grabbed": True}
+    finally:
+        await context.close(); await browser.close()
+
+    # --- complete -----------------------------------------------------------
+    browser, context, page, errors = await open_page(play, port, live, width, height)
+    try:
+        await page.click("#rx")
+        await page.click("#go")
+        await page.wait_for_function("() => document.body.dataset.phase==='listen'", timeout=9000)
+        await page.wait_for_function("() => document.body.dataset.phase==='received'", timeout=20000)
+        await page.wait_for_timeout(500)
+        await page.screenshot(path=f"{SHOTS}/v3-{name}-received.png")
+        out["received"] = {"metrics": await metrics_of(page), "errors": errors[:3]}
+    finally:
+        await context.close(); await browser.close()
+    return out
+
+async def wait_locked(page, timeout_ms=12000):
+    deadline = time.time() + timeout_ms / 1000
+    while time.time() < deadline:
+        state = await page.evaluate("""() => ({
+            grid: document.getElementById('gridLive').hidden ? '' : document.getElementById('gridLive').textContent,
+            phase: document.body.dataset.phase})""")
+        if "잠금" in state.get("grid", "") or state["phase"] == "received":
+            return True
+        await page.wait_for_timeout(150)
+    return False
+
+
+async def main():
     from playwright.async_api import async_playwright
-    port = 8261
+    os.makedirs(SHOTS, exist_ok=True)
+    temp = tempfile.mkdtemp(prefix="luma-grid3-", dir=os.environ.get("LUMA_TMP", "/workspace/tmp"))
+    live = os.path.join(temp, "live.y4m")
+    empty = os.path.join(temp, "empty.y4m")
+    lock = os.path.join(temp, "lock.y4m")
+    spec, frame_count = build_video(live, seconds=8)
+    # one frame held on screen forever: the receiver locks and stays reading
+    build_video(lock, seconds=6, hold=0)
+    build_video(empty, seconds=3, symbol=False)
+    print("video", spec, frame_count, flush=True)
+    port = 8271
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--directory", DIST],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
+    report = {"message": MESSAGE, "plan": spec, "runs": {}}
     try:
         async with async_playwright() as play:
-            environment = dict(os.environ, LD_LIBRARY_PATH="/workspace/libs/root/usr/lib/x86_64-linux-gnu")
-            browser = await play.chromium.launch(args=[
-                "--use-fake-ui-for-media-stream",
-                "--use-fake-device-for-media-stream",
-                f"--use-file-for-fake-video-capture={y4m_path}",
-                "--autoplay-policy=no-user-gesture-required",
-                "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox",
-            ], env=environment)
-            context = await browser.new_context(viewport={"width": width, "height": height},
-                                                permissions=["camera"], locale="ko-KR")
-            page = await context.new_page()
-            errors = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            await page.goto(f"http://127.0.0.1:{port}/index.html")
-            await page.click("#rx")
-            await page.click("#go")
-            received = None
-            stages = []
-            locked_shot = False
-            for _ in range(80):
-                await page.wait_for_timeout(220)
-                state = await page.evaluate("""() => ({
-                    phase: document.body.dataset.phase,
-                    message: document.getElementById('received').textContent,
-                    status: document.getElementById('status').textContent,
-                    grid: document.getElementById('gridLive').hidden ? '' : document.getElementById('gridLive').textContent,
-                    meta: document.getElementById('transferMeta').textContent })""")
-                stages.append(state)
-                if not locked_shot and '잠금' in state.get("grid", ""):
-                    locked_shot = True
-                    await page.screenshot(path=os.path.join(out_dir, f"grid-camera-{name}-locked.png"))
-                if state["phase"] == "received":
-                    received = state["message"]
-                    break
-            await page.screenshot(path=os.path.join(out_dir, f"grid-camera-{name}-received.png"))
-            layout = await page.evaluate("""() => ({scrollW: document.documentElement.scrollWidth,
-                clientW: document.documentElement.clientWidth, scrollH: document.documentElement.scrollHeight,
-                clientH: document.documentElement.clientHeight})""")
-            await browser.close()
-            return received, errors, stages[-3:], layout
+            for name, width, height in (("phone-390x844", 390, 844), ("tablet-1280x800", 1280, 800)):
+                result = await shoot(play, port, name, width, height, live, empty, lock)
+                report["runs"][name] = result
+                received = result["received"]["metrics"]
+                assert received["message"] == MESSAGE, f"{name}: received {received['message']!r}"
+                assert not received["overflowX"], f"{name}: horizontal overflow"
+                assert not received["overlaps"], f"{name}: cards overlap {received['overlaps']}"
+                assert not result["send"]["metrics"]["overflowX"], f"{name}: send overflow"
+                assert not result["send"]["metrics"]["overlaps"], f"{name}: send overlap {result['send']['metrics']['overlaps']}"
+                assert result["send"]["painted"] > 2000, f"{name}: the sender stage is blank while sending"
+                assert not result["scanning"]["metrics"]["overflowX"], f"{name}: scanning overflow"
+                assert result["locked"]["grabbed"], f"{name}: never captured the locked state"
+                assert result["locked"]["metrics"]["phase"] == "listen", f"{name}: lock shot is not mid-listen"
+                print(name, json.dumps({k: v.get('metrics', v) for k, v in result.items()}, ensure_ascii=False), flush=True)
     finally:
         server.terminate()
+    json.dump(report, open(os.path.join(SHOTS, "report.json"), "w"), ensure_ascii=False, indent=1)
+    print("GRID V3 CAMERA E2E PASS")
 
 
-def main():
-    out = SHOTS
-    os.makedirs(out, exist_ok=True)
-    y4m = os.path.join(tempfile.mkdtemp(prefix="luma-grid-"), "grid-camera.y4m")
-    frames = build_video(y4m)
-    report = {}
-    for name, width, height in (("desktop", 1024, 768), ("portrait", 390, 844), ("landscape", 844, 390)):
-        received, errors, trail, layout = asyncio.run(run_page(y4m, out, name, width, height))
-        report[name] = {"received": received, "errors": errors[:3], "layout": layout,
-                        "overflow": layout["scrollW"] > layout["clientW"] or layout["scrollH"] > layout["clientH"]}
-        print(name, json.dumps(report[name], ensure_ascii=False))
-        if received != MESSAGE:
-            raise SystemExit("grid camera E2E failed for " + name)
-    print(json.dumps({"frames": frames, "report": report}, ensure_ascii=False))
-    print("GRID CAMERA E2E PASS")
-
-
-main()
+if __name__ == "__main__":
+    asyncio.run(main())

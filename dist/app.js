@@ -7,12 +7,16 @@ const words={
 let turboMode='standard'; // 'turbo'|'fast'|'stable' — 3-level speed selector
 let lang=localStorage.lumaLang||(navigator.language.startsWith('ko')?'ko':'en'),receive=false,phase='idle',status=null,progress='',serial=0,stream=null,frame=0,videoFrame=0,receipt=null,packet=null,message='',receivedRepairs=0;
 let gridReading=null;
+// Canvas reticle over the camera view; created once, started with the scanner.
+const scanReticle=(typeof Reticle==='function'&&$('reticle'))?new Reticle($('reticle')):null;
+let ringPaintedAt=0;
+if(typeof window!=='undefined'){window.lumaReticle=scanReticle;window.lumaGrid=()=>gridReading;}
 const txt=i=>words[lang][i],bytes=()=>new TextEncoder().encode($('msg').value);
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function updateTurboEstimate(){
  var el=document.getElementById('turboEstimate'); if(!el) return;
  var src=document.getElementById('source')?.value;
- if(src==='grid'){ var glen=bytes().length; var gsec=(Math.ceil((5+glen+2)/2)*GRID_DWELL+460)/1000; el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+gsec.toFixed(1)+'초 · 2 B/frame · '+Math.round(2000/GRID_DWELL)+' B/s'; el.hidden=false; return; }
+ if(src==='grid'){ var glen=bytes().length, gplan=gridPlan(glen), gsec=gridDuration(glen)/1000; el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+gsec.toFixed(1)+(lang==='ko'?'초 · ':' s · ')+gplan.n+(lang==='ko'?'프레임 · 10×10':' frames · 10×10'); el.hidden=false; return; }
  var len=bytes().length; var sel=document.querySelector('[data-mode-btn].active')?.dataset.modeBtn||'standard';
  var mode=sel==='turbo'?'turbo':sel==='fast'?'fast':sel==='stable'?'stable':'normal';
  var _t=({turbo:[35,15],fast:[65,65],stable:[130,130],normal:[120,100]})[mode]||[120,100]; var on=_t[0],off=_t[1]; var sym=(len>0? (10 + (len+10)*4):0); var ms=sym*(on+off)+200; var sec=Math.max(0.1,ms/1000); el.textContent=(lang==='ko'?'전송 예상: ':'Est: ')+sec.toFixed(1)+'초 · '+Math.round(4000/(on+off))*2+' bps (FEC 4-Level)'; el.hidden=false;
@@ -102,7 +106,7 @@ function paintLive(f,checkpoint,debug,now){
     const gridActive=typeof gridReading!=='undefined'&&gridReading&&['reading','locked','message'].includes(gridReading.status);
     let label,cls;
     if(gridActive){
-      const progress=gridReading.bytes>0?(gridReading.bytes+'/'+(gridReading.total||'?')+' B'):'';
+      const progress=gridReading.received>0?(gridReading.received+'/'+(gridReading.need||'?')+(lang==='ko'?' 프레임':' frames')):'';
       label=(lang==='ko'?'그리드 ':'grid ')+(progress||(lang==='ko'?'잠금':'locked'));cls='ok';
     }
     else if(low>=205&&high>=238){label=lang==='ko'?'\ud770\uc0c9 \ud3ec\ud654 \u00b7 \uac70\ub9ac\u00b7\uac01\ub3c4 \uc870\uc808':'white clipping \u00b7 move back';cls='warn'}
@@ -168,16 +172,16 @@ function render(){
  document.querySelectorAll('.chip').forEach(button=>{button.disabled=!edit});
  $('source').hidden=false;$('source').setAttribute('aria-label',txt(30));
  $('source').disabled=!edit&&!reply;
- $('sendSettings').hidden=receive&&!reply;
+ $('sendSettings').hidden=receive;
  $('source').options[0].text=lang==='ko'?'화면 점멸 (기본)':'Screen pulses (default)';
  $('source').options[1].text=lang==='ko'?'고대비 단색 (가장 안정 · 느림)':'High-contrast mono (most reliable · slow)';
  $('source').options[2].text=lang==='ko'?'두 영역 점멸 · 실험':'Dual-zone pulses · Beta';
  $('source').options[3].text=lang==='ko'?'손전등 (35ms 터보는 화면 점멸 전용 · 자동으로 130ms 보정)':'Flashlight (35ms Turbo is screen-only · auto-set to 130ms)';
- $('source').options[4].text=lang==='ko'?'공간 그리드 v2 · 4×4 (빠름, 배경 움직임에 강함)':'Spatial grid v2 · 4×4 (fast, ignores background motion)';
+ $('source').options[4].text=lang==='ko'?'공간 그리드 v3 · 10×10 (빠름, 기울어도 읽힘)':'Spatial grid v3 · 10×10 (fast, reads tilted screens)';
  $('sendOptionsTitle').textContent=screen?(reply?(lang==='ko'?'확인 신호 전송 방법':'Receipt transmission method'):(lang==='ko'?'다른 전송 방법':'Other transmission methods')):
    (lang==='ko'?'전송 방법: ':'Method: ')+$('source').selectedOptions[0].text;
  $('sourceTip').textContent=lang==='ko'
-   ?(screen?'처음에는 기본값으로 보내세요. 인식이 안 되면 공간 그리드나 고대비 단색으로 바꿔 보세요.':mono?'흑백 명암만 써서 가장 잘 읽히지만 전송이 느려요.':dual?'화면 양쪽이 카메라에 보여야 해요. 실험 기능이에요.':grid?'세 모서리 표식과 기준 색 패치가 함께 떠요. 카메라에 기호 전체가 들어와야 하고, 배경 사람이 움직여도 그 안만 읽어요.':'손전등은 화면보다 느려요. 35ms 터보는 화면 점멸 전용이라 자동으로 130ms 안정으로 바꿔요.')
+   ?(screen?'처음에는 기본값으로 보내세요. 인식이 안 되면 공간 그리드나 고대비 단색으로 바꿔 보세요.':mono?'흑백 명암만 써서 가장 잘 읽히지만 전송이 느려요.':dual?'화면 양쪽이 카메라에 보여야 해요. 실험 기능이에요.':grid?'네 모서리 표식과 기준 색 막대가 함께 떠요. 기호 전체가 화면에 들어와야 하고, 배경 사람이 움직여도 그 안만 읽어요.':'손전등은 화면보다 느려요. 35ms 터보는 화면 점멸 전용이라 자동으로 130ms 안정으로 바꿔요.')
    :(screen?'Start with the default. Switch to the spatial grid if colours wash out.':mono?'Works without color, but takes longer.':dual?'Both screen zones must be visible. Experimental.':grid?'Three corner finders plus a white/black/RGB calibration strip. Keep the whole symbol in view; motion outside it is ignored.':'Flashlight is slower than the screen. 35ms Turbo is screen-only, so this is auto-set to 130ms Safe.');
  $('test').hidden=!edit||source!=='torch';$('test').textContent=txt(6);
  $('go').textContent=txt(phase==='idle'?(receive?8:7):reply?12:['confirmed','sent'].includes(phase)?32:phase==='sending'?36:9);
@@ -187,10 +191,10 @@ function render(){
  $('restart').hidden=phase!=='paused'||!resumeMemory.get(performance.now());$('restart').textContent=lang==='ko'?'새로 받기':'Start over';
  const length=reply?0:bytes().length, estimate=length>LIMIT||(!reply&&!length)?null:
    screen?screenDuration(length,'normal').milliseconds:mono?monoDuration(length):dual?dualDuration(length):grid?gridDuration(length):null;
- $('duration').hidden=(!edit&&!reply)||(!mono&&!dual&&!grid&&estimate===null);
+ $('duration').hidden=(!edit&&!reply)||grid||(!mono&&!dual&&estimate===null);
  if(!$('duration').hidden){
    const time=estimate===null?'':lang==='ko'?'약 '+Math.ceil(estimate/1000)+'초 / '+(screen?'첫 회':'회'):'~'+Math.ceil(estimate/1000)+' s / '+(screen?'first pass':'pass');
-   const info=mono?(lang==='ko'?'색 구분 없이 전송':'No color required'):dual?(lang==='ko'?'카메라에 두 영역을 모두 비추세요':'Keep both zones in the camera view'):grid?(lang==='ko'?'4×4 · 프레임당 2 B':'4×4 · 2 B per frame'):'';
+   const info=mono?(lang==='ko'?'색 구분 없이 전송':'No color required'):dual?(lang==='ko'?'카메라에 두 영역을 모두 비추세요':'Keep both zones in the camera view'):grid?(lang==='ko'?'10×10 · 프레임당 11 B':'10×10 · 11 B per frame'):'';
    $('duration').textContent=[reply?(lang==='ko'?'확인 신호 예상 시간':'Receipt signal estimate'):info,time].filter(Boolean).join(' · ');
  }
  $('ack').hidden=!(reply&&receipt||phase==='sending'&&completedPass||phase==='sent');$('ack').textContent=txt(reply?11:10);
@@ -214,17 +218,29 @@ function render(){
  $('diagnosticTitle').textContent=lang==='ko'?'수신 설정 · 진단':'Reception settings';
  $('trace').setAttribute('aria-label',lang==='ko'?'관측 밝기 변화':'Observed brightness');
  $('cameraRate').options[0].text=lang==='ko'?'자동 FPS':'Auto FPS';
- $('aim').textContent=lang==='ko'?'점멸하는 화면을 뷰파인더 중앙 사각형 안에 맞추고, 빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요. 공간 그리드는 세 모서리 표식이 모두 보여야 해요.':'Align the flashing screen inside the center guide box. If the light looks tiny, tap it in the camera view. The spatial grid needs all three corner markers visible.';
+ $('aim').textContent=lang==='ko'?'점멸하는 화면을 뷰파인더 중앙 사각형 안에 맞추고, 빛이 작게 보이면 화면 속 점멸 위치를 눌러 보세요. 공간 그리드는 네 모서리 표식이 모두 보여야 해요.':'Align the flashing screen inside the center guide box. If the light looks tiny, tap it in the camera view. The spatial grid needs all four corner markers visible.';
  $('visualLabel').textContent=receive?(lang==='ko'?'카메라 수신':'Camera in'):(grid?(lang==='ko'?'공간 그리드 송신':'Spatial grid out'):screen?(lang==='ko'?'광학 송신':'Optical out'):(lang==='ko'?'손전등 송신':'Torch out'));
- $('lamp').hidden=!['sending','replying'].includes(phase)||source==='torch';
+ const preview=!receive&&phase==='idle'&&grid;
+ $('lamp').hidden=(!['sending','replying'].includes(phase)&&!preview)||source==='torch';
  $('lampBox').hidden=$('lamp').hidden;
  $('lampGrid').hidden=$('lamp').hidden||!grid;
+ if(preview){window.lumaResizeLamp?.();try{gridDrawSymbol($('lampGrid'),gridPreviewCells(),window.devicePixelRatio||1)}catch{}}
  $('txLive').hidden=!['sending','replying'].includes(phase);
  $('livePanel').hidden=!receive||!['listen','ackListen'].includes(phase);
  if($('lamp').hidden&&window.lumaFullscreen?.())window.lumaExitFullscreen?.();
  $('fsStop').hidden=!['sending','replying'].includes(phase);
  window.lumaResizeLamp?.();
  localizeVision();paintStage();
+}
+// What the first frame of this message looks like, so the idle send screen
+// shows the actual symbol instead of an empty black stage.
+function gridPreviewCells(){
+ try{
+   const data=bytes().slice(0,64);
+   if(!data.length)return null;
+   const frames=gridFrames([9,9,9],data);
+   return frames[frames.length-1].cells;
+ }catch{return null}
 }
 function renderCameraChoice(){
  const ack=['sent','ackListen'].includes(phase)||activeKind==='ack'&&['opening','arming'].includes(phase);
@@ -268,11 +284,11 @@ function paintStage(){
    }else{showProgress=reading.total>0&&reading.verified>0;max=reading.total||1;value=reading.verified}
    const gridLocked=(typeof gridReading!=='undefined')&&gridReading&&['reading','locked','message'].includes(gridReading.status);
    const pulseReading=reading.state==='reading'||reading.state==='checking';
-   if(gridLocked&&!pulseReading&&(reading.state==='searching'||reading.state==='aligning'||(gridReading.bytes||0)>0)){
+   if(gridLocked&&!pulseReading&&(reading.state==='searching'||reading.state==='aligning'||(gridReading.received||0)>0)){
      title=lang==='ko'?'공간 그리드 읽는 중':'Reading the spatial grid';
-     hint=lang==='ko'?'세 모서리 표식이 모두 보이게 유지하세요.':'Keep all three corner markers in view.';
+     hint=lang==='ko'?'네 모서리 표식이 모두 보이게 유지하세요.':'Keep all four corner markers in view.';
      state='reading';meta='';
-     if(gridReading.total>0){showProgress=true;max=gridReading.total;value=Math.min(gridReading.bytes||0,gridReading.total);meta=(lang==='ko'?'확인됨 ':'Verified ')+value+' / '+max+' B'}
+     if(gridReading.need>0){showProgress=true;max=gridReading.need;value=Math.min(gridReading.received||0,gridReading.need);meta=(lang==='ko'?'프레임 ':'Frames ')+value+' / '+max+' · '+(lang==='ko'?'남은 여유 ':'spare ')+Math.max(0,(gridReading.total||0)-max)}
    }
    if(captureStalled){
      title=lang==='ko'?'새 카메라 프레임이 없어요.':'No fresh camera frames';
@@ -330,7 +346,7 @@ function clearResume(){resumeMemory.clear();clearTimeout(resumeTimer);resumeTime
 function remember(checkpoint){if(resumeMemory.save(checkpoint,performance.now())){clearTimeout(resumeTimer);resumeTimer=setTimeout(()=>{if(phase==='paused')render()},resumeMemory.ttl+10)}}
 function pauseReceive(outcome='stopped'){attemptLog?.finish(performance.now(),outcome);stop();phase='paused';status=null;render()}
 
-function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;cancelRateWait?.();cancelRateWait=null;cancelFocusWait?.();cancelFocusWait=null;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;gridReading=null;if($('lampGrid'))$('lampGrid').hidden=true;if($('gridLive'))$('gridLive').hidden=true;$('copyNote').textContent=''}
+function stop(){attemptLog?.finish(performance.now(),'stopped');serial++;cancelRateWait?.();cancelRateWait=null;cancelFocusWait?.();cancelFocusWait=null;clearTimeout(readyTimer);readyTimer=null;clearInterval(statsTimer);statsTimer=null;decoderWorker?.terminate();decoderWorker=null;$('autoArea').onclick=null;$('showMask').onclick=null;wakeLock?.release().catch(()=>{});wakeLock=null;cancelAnimationFrame(frame);document.querySelector('video').cancelVideoFrameCallback?.(videoFrame);$('viewer').onclick=null;$('viewer').onkeydown=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cameraOpened=false;openedFacing=null;document.querySelector('video').srcObject=null;progress='';$('lamp').classList.remove('on');$('lamp').style.backgroundColor='';delete $('lamp').dataset.zone;$('mark').width=$('mark').width;receiveReading=null;receiveRegion=null;receiveScope='wide';txProgress=null;captureStalled=false;ackWarningUntil=0;gridReading=null;if(typeof scanReticle!=='undefined')scanReticle?.stop();if($('packetRing'))$('packetRing').hidden=true;if($('qualityChip'))$('qualityChip').hidden=true;if($('lampGrid'))$('lampGrid').hidden=true;if($('gridLive'))$('gridLive').hidden=true;$('copyNote').textContent=''}
 function idle(){stop();phase='idle';status=null;render()}
 const ackInFlight=()=>activeKind==='ack'&&['opening','arming','ackListen'].includes(phase);
 function finishAck(next=20){
@@ -471,6 +487,7 @@ function scan(id,ackOnly){
    view.history=[];if(decoderWorker)decoderWorker.postMessage({type:'auto'});else local.clearSelection();
  };
  $('showMask').onclick=()=>{maskVisible=!maskVisible;$('showMask').setAttribute('aria-pressed',maskVisible)};
+ let overlayDrawn=false;
  function gridPull(rect){
    const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return null;
    const x0=Math.max(0,Math.floor(rect.x*vw)),y0=Math.max(0,Math.floor(rect.y*vh));
@@ -483,25 +500,99 @@ function scan(id,ackOnly){
    return {pixels:gridFineCtx.getImageData(0,0,dw,dh).data,width:dw,height:dh,
      rect:{x:x0/vw,y:y0/vh,w:(x1-x0)/vw,h:(y1-y0)/vh}};
  }
- function paintGridRow(){
+ // Short description of the packet budget, shared by the live row and the ring.
+function graf(result){
+ const ko=lang==='ko';
+ const parts=['11 B/frame'];
+ if(result.total)parts.push(result.total+(ko?'프레임 중 ':' frames, ')+(result.need||0)+(ko?' 필요':' needed'));
+ if(result.recovered)parts.push((ko?'패리티 복구 ':'rebuilt ')+result.recovered);
+ if(result.frame&&result.frame.repaired)parts.push((ko?'손상 보정':'mended cells'));
+ return parts.join(' · ');
+}
+// The reticle, the packet ring and the signal bars all read the same result:
+// the guide snaps onto the symbol, the ring fills as frames land, the bars show
+// how much margin the cells have. DOM writes are throttled; the canvas is not.
+function paintReticle(result,now){
+ // Scan() is exercised on its own in the unit tests, where the reticle does
+ // not exist; the typeof guard keeps that path silent instead of throwing.
+ if(typeof scanReticle==='undefined'||!scanReticle)return;
+ const ko=lang==='ko';
+ const locked=!!(result&&result.quad&&['reading','locked','message'].includes(result.status));
+ const need=(result&&result.need)||0,got=Math.min((result&&result.received)||0,need||0);
+ scanReticle.update({
+   video:document.querySelector('video'),
+   quad:locked?result.quad:null,
+   centres:locked?result.centres:null,
+   quality:(result&&result.quality)||0,
+   progress:need?got/need:0,
+   scanning:phase==='listen'||phase==='ackListen'
+ });
+ if(now-ringPaintedAt<110)return;
+ ringPaintedAt=now;
+ const quality=(result&&result.quality)||0;
+ const level=!locked?0:quality>.6?4:quality>.38?3:quality>.18?2:1;
+ const bars=$('signalBars');
+ if(bars){
+   bars.dataset.level=String(level);
+   bars.classList.toggle('locked',locked);
+   bars.setAttribute('aria-label',ko?('신호 세기 '+(level||0)+' / 4'):('signal '+level+' / 4'));
+ }
+ const chip=$('qualityChip');
+ if(chip){
+   const receiving=phase==='listen'||phase==='ackListen';
+   chip.hidden=!receiving;
+   if(receiving){
+     const cls=!locked?'bad':quality>.55?'good':quality>.28?'mid':'bad';
+     const label=!locked?(ko?'신호 없음':'no signal'):quality>.55?(ko?'신호 좋음':'strong'):quality>.28?(ko?'보통':'fair'):(ko?'약함':'weak');
+     chip.className='quality-chip '+cls;
+     const text=$('qualityChip').querySelector('b');
+     if(text&&text.textContent!==label)text.textContent=label;
+   }
+ }
+ const ring=$('packetRing');
+ if(ring){
+   ring.hidden=!(phase==='listen'||phase==='ackListen');
+   const circumference=2*Math.PI*19;
+   const ticks=ring.querySelector('.ring-ticks'),fill=ring.querySelector('.ring-fill');
+   if(ticks&&need){
+     const gap=circumference/Math.max(1,need);
+     const key='t'+need;
+     if(ticks.dataset.key!==key){ticks.dataset.key=key;ticks.setAttribute('stroke-dasharray','1.6 '+(Math.max(0,gap-1.6)).toFixed(2));}
+   }
+   if(fill)fill.style.strokeDasharray=need?((circumference*got/need).toFixed(1)+' '+circumference.toFixed(1)):'0 999';
+   ring.classList.toggle('done',need>0&&got>=need);
+   const count=$('ringCount');if(count&&count.textContent!==(got+'/'+(need||0)))count.textContent=got+'/'+(need||0);
+   const labelEl=$('ringLabel');
+   const labelText=!need?(ko?'대기':'idle'):got>=need?(ko?'완료':'ready'):(ko?'프레임':'frames');
+   if(labelEl&&labelEl.textContent!==labelText)labelEl.textContent=labelText;
+ }
+}
+function paintGridRow(){
    const row=$('gridLive');if(!row)return;
    const result=gridReading,show=receive&&['listen','ackListen'].includes(phase)&&result&&result.status!=='searching';
    row.hidden=!show;if(!show)return;
    const ko=lang==='ko',locked=['reading','locked','message'].includes(result.status);
    $('gridState').textContent=locked?(ko?'GRID · 잠금':'GRID · locked'):'GRID';
    $('gridState').className=locked?'on':'';
-   const total=result.total,bytes=Math.min(result.bytes||0,total||0);
-   $('gridMeta').textContent=locked?(total?'4×4 · 2 B/frame · '+bytes+'/'+total+' B':'4×4 · 2 B/frame'):(ko?'모서리 표식 찾는 중':'finding markers');
+   const need=result.need,total=result.total,got=Math.min(result.received||0,need||0);
+   const extra=graf(result);
+   $('gridMeta').textContent=locked
+     ?(need?(got+'/'+need+(ko?' 프레임':' frames')+' · '+extra):'10×10 · 11 B/frame')
+     :(ko?'네 모서리 표식 찾는 중':'finding the four markers');
  }
  function gridTick(now){
    if(!gridReader||!['listen','ackListen'].includes(phase)||!v.videoWidth||!v.videoHeight)return;
    const vw=v.videoWidth,vh=v.videoHeight,scale=180/Math.max(vw,vh);
    const cw=Math.max(48,Math.round(vw*scale)),ch=Math.max(48,Math.round(vh*scale));
    if(gridCoarse.width!==cw||gridCoarse.height!==ch){gridCoarse.width=cw;gridCoarse.height=ch}
-   gridCoarseCtx.drawImage(v,0,0,cw,ch);
+   // Scale from the frame that tick() already copied into a canvas: a
+   // video→canvas conversion is the single most expensive step of a camera
+   // frame, and this loop runs 30 times a second.
+   gridCoarseCtx.drawImage(g.canvas,0,0,cw,ch);
    const image=gridCoarseCtx.getImageData(0,0,cw,ch);
    const result=gridReader.step(image.data,cw,ch,now,gridPull);
    gridReading=result;
+   if(typeof paintReticle==='function')paintReticle(result,now);
    if(result.status==='message'){
      if(ackOnly){
        const verdict=receiptStatus(result,packet?.tag);
@@ -527,15 +618,27 @@ function scan(id,ackOnly){
      debug={...debug,target:{x:s.x-s.radius,y:s.y-s.radius*.55,w:2*s.radius,h:1.1*s.radius,
        xCenter:s.x,yCenter:s.y,locked:s.locked,seen:true,rgb:s.rgb}};
    }
-   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide',hotspot:hotspotReading,
-     grid:(typeof gridReading!=='undefined')&&gridReading&&gridReading.lock&&['reading','locked','message'].includes(gridReading.status)?{t:gridReading.lock,locked:true}:null};
-   if(hotspotReading&&(!frameView.target||!frameView.target.locked&&hotspotReading.level>=120)){
+   const frameView={...debug,focus:focus.rect,focusPhase:focus.phase||'wide',hotspot:hotspotReading};
+   // The reticle owns the camera view. The pulse detector's boxes, the focus
+   // rectangle and the analysis region are diagnostics, so they are only drawn
+   // while the diagnostics panel is open — otherwise they fight the reticle and
+   // put a second, wrong rectangle on top of the symbol.
+   const gridOwns=typeof gridReading!=='undefined'&&gridReading&&['reading','locked','message'].includes(gridReading.status);
+   const diagnosticsOpen=!!$('diagnostics')?.open;
+   const quiet=!diagnosticsOpen||gridOwns;
+   if(quiet){
+     frameView.target=null;frameView.hotspot=null;
+     if(!diagnosticsOpen){frameView.region=null;frameView.focus=null;frameView.blobs=null}
+   } else if(hotspotReading&&(!frameView.target||!frameView.target.locked&&hotspotReading.level>=120)){
      const h=hotspotReading,r=h.radius||.06;
      frameView.target={x:h.x-r,y:h.y-r*.6,w:r*2,h:r*1.2,xCenter:h.x,yCenter:h.y,locked:!!h.locked,seen:true,rgb:h.rgb};
    }
    receiveRegion=frameView.region;receiveScope=analysisScope(frameView);
    if(!ackOnly&&attemptLog)attemptLog.focusStates.add(receiveScope);
-   view.draw(v,frameView,mask,maskVisible,lang,now);
+   // The overlay canvas is only worth a frame when it has something to show;
+   // in grid mode the reticle carries the picture, so #mark usually stays empty.
+   const overlay=maskVisible||frameView.target||frameView.hotspot||frameView.region||frameView.focus||(frameView.blobs&&frameView.blobs.length);
+   if(overlay||overlayDrawn){view.draw(v,frameView,mask,maskVisible,lang,now);overlayDrawn=!!overlay}
    receiveReading=feedback.update({...f,failures:debug.failures||0},now);
    if(!ackOnly&&typeof paintLive==='function')paintLive(f,checkpoint,debug,now);
    if(!ackOnly&&attemptLog){
@@ -645,6 +748,7 @@ function scan(id,ackOnly){
  function begin(){
    if(begun||id!==serial)return;
    clearTimeout(readyTimer);readyTimer=null;begun=true;phase=ackOnly?'ackListen':'listen';status=ackOnly?20:14;render();
+   if(typeof scanReticle!=='undefined')scanReticle?.start();
    if(v.requestVideoFrameCallback)videoFrame=v.requestVideoFrameCallback(nativeTick);
    frame=requestAnimationFrame(pollTick);
  }
@@ -676,7 +780,7 @@ async function start(kind){
  const moveAckFocus=kind==='ack'&&document.activeElement===$('ack');
  stop();activeKind=kind;$('diagnostics').open=false;const id=serial,source=$('source').value,screen=source==='screen',mono=source==='mono',dual=source==='dual',grid=source==='grid',display=source!=='torch',listening=kind==='receive'||kind==='ack';
  if(kind==='receive'){attemptLog=new AttemptLog(performance.now());$('attemptNote').textContent='';$('attemptText').hidden=true;$('liveAttemptNote').textContent='';$('liveAttemptText').hidden=true;$('liveAttemptText').value='';}
- if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(4))};completedPass=false;txBitsTail=''}
+ if(kind==='send'){packet={data:bytes(),tag:crypto.getRandomValues(new Uint8Array(3))};completedPass=false;txBitsTail=''}
  phase='opening';status=listening||!display?23:18;render();
  if(moveAckFocus&&!document.hidden)$('go').focus({preventScroll:true});
  try{
@@ -717,14 +821,17 @@ async function start(kind){
    if(kind==='test'){phase='test';status=27;render();await light(true);await sleep(1500);await light(false);if(id!==serial)return;stop();phase='idle';status=28;render();return}
    if(grid){
      const replying=kind==='reply',data=replying?new Uint8Array():packet.data,tag=replying?receipt:packet.tag;
-     const frames=gridFrames(gridStream(tag,data)),canvas=$('lampGrid');
+     const frames=gridFrames(tag,data),canvas=$('lampGrid');
      await holdScreen(id);if(id!==serial)return;
      phase=replying?'replying':'sending';status=replying?22:18;
      txProgress={sent:0,count:frames.length,pass:1};render();
+     gridDrawSymbol(canvas,null,window.devicePixelRatio||1);
      for(let pass=1;id===serial;pass++){
-       gridDrawSymbol(canvas,null);
+       // The last frame stays on screen between passes: a black flash would
+       // look like a fault and buys the receiver nothing (v3 repeats whole
+       // packets, so a pass boundary needs no marker).
        txBitsTail='';setText('txBits','');setText('txCount',(lang==='ko'?'준비 · ':'ready · ')+frames.length+(lang==='ko'?'프레임':' frames'));
-       await sleep(GRID_DWELL*.9);
+       await sleep(GRID_DWELL*.6);
        for(let index=0;index<frames.length&&id===serial;index++){
          gridDrawSymbol(canvas,frames[index].cells,window.devicePixelRatio||1);
          txProgress={sent:index+1,count:frames.length,pass};
@@ -733,8 +840,7 @@ async function start(kind){
          await sleep(GRID_DWELL);
        }
        if(id!==serial)return;
-       gridDrawSymbol(canvas,null);
-       await sleep(200);
+       await sleep(140);
        if(!replying&&pass===1&&!completedPass){completedPass=true;render()}
      }
      return;
